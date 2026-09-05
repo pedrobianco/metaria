@@ -8,3 +8,6 @@ data/*.index.json
 fixtures/corpus/*.txt
 .env
 .env.local
+
+# Configuração pessoal do Claude Code (a de projeto, .claude/settings.json, é versionada)
+.claude/settings.local.json
