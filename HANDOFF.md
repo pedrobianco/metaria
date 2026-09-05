@@ -41,6 +41,8 @@ Isso já pegou dois bugs reais antes de virarem código (ver §6).
 | `DEC-7` | v1 sem assinatura digital — o aviso do SmartScreen é documentado, não escondido. |
 | `DEC-8` | Sem auto-update; só aviso de versão nova. |
 
+Releases: tag `v*` no GitHub gera os dois `.exe` e publica uma Release com checksums ([SDD-15](docs/sdd/SDD-15-ci-e-releases.md)). O CI de qualidade (`ci.yml`) já roda; o `release.yml` entra na F11. Atribuição dos commits configurada em `.claude/settings.json` para sair só com o autor.
+
 Stack: **TypeScript + Electron**, monorepo com npm workspaces. Alternativa descartada: Tauri (exe ~10 MB contra ~120 MB, mas exigiria toolchain Rust). Trocar afetaria só SDD-10 e SDD-14 — o `core` não mudaria.
 
 ---
@@ -60,7 +62,7 @@ Stack: **TypeScript + Electron**, monorepo com npm workspaces. Alternativa desca
 | F8 | Weather gateway | ⬜ |
 | F9 | Processo principal + IPC | ⬜ |
 | F10 | ViewModel + interface | ⬜ |
-| F11 | Empacotamento `.exe` | ⬜ |
+| F11 | Empacotamento `.exe` + workflow de release (SDD-15) | ⬜ |
 
 ```bash
 npm install

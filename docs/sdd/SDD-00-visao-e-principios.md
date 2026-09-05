@@ -32,6 +32,7 @@ Todo commit referencia ao menos um ID. Todo teste nomeia o ID que cobre.
 | [SDD-12](SDD-12-testes.md) | Testes e critérios globais | todas |
 | [SDD-13](SDD-13-repositorio-e-execucao.md) | Estrutura do repo e ordem de execução | todas |
 | [SDD-14](SDD-14-empacotamento-e-distribuicao.md) | Empacotamento e distribuição (.exe) | 10, 13 |
+| [SDD-15](SDD-15-ci-e-releases.md) | Integração contínua e releases no GitHub | 12, 13, 14 |
 
 ## Escopo
 

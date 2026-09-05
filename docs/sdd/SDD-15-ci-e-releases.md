@@ -1,0 +1,141 @@
+# SDD-15 — Integração contínua e releases
+
+Plataforma: **GitHub Actions**. Repositório: `pedrobianco/metaria`.
+
+Dois workflows, com papéis distintos:
+
+| Arquivo | Dispara em | Papel |
+|---|---|---|
+| `.github/workflows/ci.yml` | `push` e `pull_request` | Portão de qualidade. Não gera artefato. |
+| `.github/workflows/release.yml` | tag `v*` | Constrói os `.exe` e publica a Release. |
+
+---
+
+## 1. Workflow de CI
+
+- `RF-CI-1` Roda em `ubuntu-latest` para as fases F0–F10 (o `core` é puro; não precisa de Windows) e passa a incluir `windows-latest` a partir de F11, quando o empacotamento entra.
+- `RF-CI-2` Passos, em ordem: `actions/checkout` → `actions/setup-node` (Node 20, `cache: npm`) → `npm ci` → `npm run typecheck` → `npm run coverage`.
+- `RF-CI-3` **Portões que reprovam o build** (SDD-12):
+  - qualquer teste falhando;
+  - cobertura abaixo dos limiares de `vitest.config.ts`;
+  - erro de tipo em `strict` + `exactOptionalPropertyTypes`;
+  - a partir de F4: exceção em modo LENIENT sobre o corpus, ou mais de 0,5 % de tokens não reconhecidos;
+  - a partir de F1: `scripts/check-traceability.ts` acusando `RF-*` sem teste que nomeie o ID (`RF-TST-3`).
+- `RF-CI-4` `concurrency` por ref, com `cancel-in-progress: true` — um push novo cancela o anterior.
+- `RF-CI-5` Permissões mínimas: `contents: read`.
+- `RNF-CI-1` O CI **não acessa a rede** além do registro npm. Nenhum teste chama provedor de METAR (`RNF-TST-1`).
+- `RNF-CI-2` Duração alvo: menos de 3 minutos.
+
+### Proteção de branch (recomendada, configurada na interface do GitHub)
+
+- `RF-CI-6` `main` exige o check de CI verde antes do merge.
+- `RF-CI-7` Sem force-push em `main` depois que o repositório for público.
+
+---
+
+## 2. Versionamento
+
+- `RF-REL-1` **SemVer.** `package.json` é a fonte única da versão; a tag é `v<versão>` (`v0.2.0`).
+- `RF-REL-2` Enquanto a v1 não sai, o projeto fica em `0.x`: `0.MINOR.PATCH`, em que `MINOR` sobe a cada fase concluída do SDD-13.
+- `RF-REL-3` `CHANGELOG.md` na raiz, no formato *Keep a Changelog*, com as seções `Adicionado`, `Alterado`, `Corrigido`, `Removido`. Escrito à mão — a lista de commits não é changelog.
+- `RF-REL-4` O changelog registra a fase concluída e os IDs de requisito entregues, para amarrar a release ao SDD.
+
+### Ritual de release
+
+```bash
+# 1. changelog e versão
+npm version minor --no-git-tag-version    # atualiza package.json
+# editar CHANGELOG.md movendo "Não lançado" para a nova versão
+
+# 2. commit e tag
+git commit -am "release: v0.2.0 — F5 diretório de aeroportos"
+git tag -a v0.2.0 -m "v0.2.0"
+git push origin main --follow-tags
+```
+
+- `RF-REL-5` A tag é **anotada** (`-a`), nunca leve.
+- `RF-REL-6` A versão da tag precisa bater com a de `package.json`; o workflow verifica e falha se divergirem.
+
+---
+
+## 3. Workflow de release
+
+Dispara em `push` de tag `v*`.
+
+- `RF-REL-7` Roda em `windows-latest` — o alvo é `.exe` (SDD-14).
+- `RF-REL-8` Ordem: confere tag × `package.json` → `npm ci` → `npm run typecheck` → `npm test` → `npm run build:win` → checksums → publica a Release.
+- `RF-REL-9` **A suíte roda de novo na release.** Uma tag não confia no CI do commit: o build que vai para o usuário é validado no mesmo job que o produz.
+- `RF-REL-10` Artefatos anexados (SDD-14):
+  - `Metaria-Setup-<versão>.exe` (instalador NSIS)
+  - `Metaria-<versão>-portable.exe` (portátil)
+  - `SHA256SUMS.txt` com o digest dos dois
+- `RF-REL-11` O corpo da Release traz: a seção correspondente do `CHANGELOG.md`, os checksums, e o **aviso do SmartScreen** (`DEC-7`, `RF-PKG-8`) — que o executável não é assinado e o Windows vai alertar na primeira execução.
+- `RF-REL-12` Tag contendo `-rc`, `-beta` ou `-alpha` publica como **pre-release**; as demais como release normal.
+- `RF-REL-13` A Release é criada como **rascunho** e publicada manualmente, para que o autor confira os artefatos antes de expor. *(Revisitar quando houver assinatura de código.)*
+- `RF-REL-14` Permissões: `contents: write` **apenas** no job de release. O `GITHUB_TOKEN` padrão basta; nenhum PAT.
+- `RNF-REL-1` Nenhum segredo no repositório. Quando houver certificado (`RF-PKG-9`), entra como *secret* do GitHub e é injetado por variável de ambiente.
+- `RNF-REL-2` `RNF-PKG-2` é verificado no job: instalador ≤ 150 MB, app instalado ≤ 400 MB.
+
+### Esqueleto do workflow
+
+```yaml
+# .github/workflows/release.yml — entra na F11 (SDD-13)
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Confere tag contra package.json      # RF-REL-6
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(node -p "require('./package.json').version")"
+          [ "$tag" = "$pkg" ] || { echo "tag $tag != package.json $pkg"; exit 1; }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test                               # RF-REL-9
+      - run: npm run build:win
+      - name: Checksums                             # RF-REL-10
+        shell: bash
+        run: cd dist && sha256sum *.exe > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true                               # RF-REL-13
+          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') }}
+          files: |
+            dist/Metaria-Setup-*.exe
+            dist/Metaria-*-portable.exe
+            dist/SHA256SUMS.txt
+```
+
+---
+
+## 4. Aviso de versão nova no app
+
+Fecha `RF-PKG-10` (`DEC-8`: o app avisa, não atualiza sozinho).
+
+- `RF-REL-15` O processo principal consulta `https://api.github.com/repos/pedrobianco/metaria/releases/latest` e compara `tag_name` com a versão local.
+- `RF-REL-16` Consulta **no máximo uma vez por dia**, sem autenticação, e falha em silêncio: sem rede, o app não exibe nada e não registra erro visível.
+- `RF-REL-17` Havendo versão nova, a interface mostra um aviso discreto com link para `html_url` da release, aberto no navegador do sistema (`RNF-IPC-5`). **Nada é baixado nem instalado.**
+- `RF-REL-18` Pre-releases são ignoradas (o endpoint `/releases/latest` já as exclui).
+
+---
+
+## 5. Critérios de aceitação
+
+- `CA-CI-1` Um PR com teste quebrado tem o check vermelho e não pode ser mesclado.
+- `CA-CI-2` Um PR que baixe a cobertura abaixo do limiar tem o check vermelho.
+- `CA-CI-3` Um `RF-*` novo na spec sem teste que nomeie o ID reprova o CI.
+- `CA-REL-1` `git push origin v0.2.0` produz uma Release em rascunho com os dois `.exe` e o `SHA256SUMS.txt`.
+- `CA-REL-2` Tag divergente de `package.json` falha o workflow antes de compilar.
+- `CA-REL-3` Tag `v0.3.0-rc.1` é publicada como pre-release.
+- `CA-REL-4` O corpo da Release contém a seção do changelog e o aviso do SmartScreen.
+- `CA-REL-5` Com o app numa versão anterior à última release, o aviso aparece; sem rede, não aparece nada e nenhum erro é mostrado.

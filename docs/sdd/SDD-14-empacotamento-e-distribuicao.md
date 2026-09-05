@@ -54,7 +54,7 @@ nsis:
 ## Versionamento e release
 
 - `RF-PKG-11` SemVer. A versão do `package.json` é a fonte única; a tela "Sobre" mostra versão, data do build e data de geração do índice de aeroportos.
-- `RF-PKG-12` Release por tag `v*`: CI roda testes, gera os dois `.exe`, anexa a uma GitHub Release com o *checksum* SHA-256 de cada artefato.
+- `RF-PKG-12` Release por tag `v*`, com artefatos anexados a uma GitHub Release. **O processo completo está em [SDD-15](SDD-15-ci-e-releases.md)**, que também define o CI, o versionamento e o aviso de versão nova.
 - `RF-PKG-13` A tela "Sobre" exibe as atribuições obrigatórias: NOAA/AWC, DECEA/REDEMET e OurAirports (domínio público, sem garantia de exatidão), além do aviso de que o software é para consulta e simulação. `RNF-GEN-6`
 
 ## Scripts

@@ -31,7 +31,7 @@ em vento com componentes por pista, visibilidade, teto, temperatura, ponto de or
 | F8 | Weather gateway (provedores, cache) | ⬜ |
 | F9 | Processo principal e IPC | ⬜ |
 | F10 | ViewModel e interface | ⬜ |
-| F11 | Empacotamento `.exe` | ⬜ |
+| F11 | Empacotamento `.exe` e workflow de release | ⬜ |
 
 **146 testes · cobertura de linhas 99,6 % · ramos 89,5 % · 0 exceções em modo LENIENT.**
 
@@ -55,6 +55,8 @@ npm test
 | `npm run test:watch` | Modo interativo |
 | `npm run coverage` | Cobertura com os limiares do SDD-12 |
 | `npm run typecheck` | `strict` + `exactOptionalPropertyTypes` |
+
+O CI roda os três em cada push e PR. A partir da F11, uma tag `v*` gera os dois `.exe` e publica uma GitHub Release com os checksums — ver [SDD-15](docs/sdd/SDD-15-ci-e-releases.md). Histórico de versões em [CHANGELOG.md](CHANGELOG.md).
 
 ### Usando o parser
 
@@ -161,6 +163,7 @@ O parsing **não é posicional** — a norma manda omitir o grupo inteiro quando
 | [SDD-12](docs/sdd/SDD-12-testes.md) | Testes e critérios globais |
 | [SDD-13](docs/sdd/SDD-13-repositorio-e-execucao.md) | Estrutura do repo e ordem de execução |
 | [SDD-14](docs/sdd/SDD-14-empacotamento-e-distribuicao.md) | Empacotamento e distribuição (`.exe`) |
+| [SDD-15](docs/sdd/SDD-15-ci-e-releases.md) | Integração contínua e releases no GitHub |
 
 ### Pesquisa que fundamenta as specs
 

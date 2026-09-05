@@ -6,8 +6,12 @@
 metaria/
 ├─ package.json                 npm workspaces
 ├─ tsconfig.base.json
-├─ vitest.workspace.ts
+├─ vitest.config.ts
+├─ CHANGELOG.md                 SDD-15
 ├─ electron-builder.yml         SDD-14
+├─ .github/workflows/
+│  ├─ ci.yml                    SDD-15 — portão de qualidade
+│  └─ release.yml               SDD-15 — tag v* → GitHub Release
 ├─ build/                       icon.ico e recursos do instalador
 ├─ dist/                        os .exe gerados (fora do git)
 ├─ docs/                        estudo (01–12) e specs (sdd/)
@@ -41,7 +45,7 @@ metaria/
 
 | Fase | Specs | Entrega | Portão de saída |
 |---|---|---|---|
-| **F0** | SDD-00, 13 | Monorepo, CI, lint, `core` vazio, casca Electron abrindo uma janela | CI verde; `check-traceability` roda; `npm run dev` abre a janela |
+| **F0** | SDD-00, 13, 15 | Monorepo, CI de qualidade, `core` vazio, casca Electron abrindo uma janela | CI verde; `check-traceability` roda; `npm run dev` abre a janela |
 | **F1** | SDD-01, 02 | Tipos, normalização, tokenizer | `CA-MOD-*`, `CA-NRM-*`, `CA-TOK-*` |
 | **F2** | SDD-03 | Motor de leitores | `CA-ENG-1..3` |
 | **F3** | SDD-04 | Todos os leitores de grupo | 50 casos passando; `CA-RDR-*` |
@@ -52,7 +56,7 @@ metaria/
 | **F8** | SDD-09 | Gateway | `CA-GW-1..5` |
 | **F9** | SDD-10 | Processo principal, preload e IPC | `CA-IPC-1..7` |
 | **F10** | SDD-11 | ViewModel e interface (renderer) | `CA-VM-*`, `CA-UI-1..3` |
-| **F11** | SDD-14 | Empacotamento — os dois `.exe` | `CA-PKG-1..6` |
+| **F11** | SDD-14, 15 | Empacotamento — os dois `.exe` — e o workflow de release | `CA-PKG-1..6`, `CA-REL-1..5` |
 
 **F1 a F4 são o parser** — o núcleo do projeto e a fase que não pode ser apressada. Nada depois começa antes de F4 fechar.
 

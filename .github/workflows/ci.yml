@@ -1,0 +1,40 @@
+# SDD-15 §1 — portão de qualidade. Não gera artefato.
+# O workflow de release (tag v*) entra na F11, quando houver o que empacotar.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# RF-CI-5 — permissões mínimas
+permissions:
+  contents: read
+
+# RF-CI-4 — um push novo cancela o anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    # RF-CI-1 — o core é puro; windows-latest entra na F11 com o empacotamento
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # RF-CI-3 — strict + exactOptionalPropertyTypes
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      # RF-CI-3 — testes e limiares de cobertura do SDD-12
+      - name: Testes e cobertura
+        run: npm run coverage
