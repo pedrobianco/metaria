@@ -103,13 +103,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test                               # RF-REL-9
       - run: npm run build:win
+      - run: npm run check-package-size             # RNF-PKG-2 / RNF-REL-2
       - name: Checksums                             # RF-REL-10
         shell: bash
         run: cd dist && sha256sum *.exe > SHA256SUMS.txt
+      - name: Monta as notas da release             # RF-REL-11
+        shell: bash
+        run: npm run build-release-notes -- "${GITHUB_REF_NAME#v}" dist/SHA256SUMS.txt release-notes.md
       - uses: softprops/action-gh-release@v2
         with:
           draft: true                               # RF-REL-13
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') }}
+          body_path: release-notes.md                # RF-REL-11
           files: |
             dist/Metaria-Setup-*.exe
             dist/Metaria-*-portable.exe

@@ -25,14 +25,24 @@ jobs:
       - run: npm test # RF-REL-9 — a suíte roda de novo na release, não confia no CI do commit
       - run: npm run build:win
 
+      - name: Confere tamanho dos artefatos # RNF-PKG-2 / RNF-REL-2
+        run: npm run check-package-size
+
       - name: Checksums # RF-REL-10
         shell: bash
         run: cd dist && sha256sum *.exe > SHA256SUMS.txt
+
+      - name: Monta as notas da release # RF-REL-11
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          npm run build-release-notes -- "$version" dist/SHA256SUMS.txt release-notes.md
 
       - uses: softprops/action-gh-release@v2
         with:
           draft: true # RF-REL-13
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
+          body_path: release-notes.md
           files: |
             dist/Metaria-Setup-*.exe
             dist/Metaria-*-portable.exe
