@@ -8,3 +8,5 @@ export * from './engine.ts';
 export * from './readers/index.ts';
 export * from './validate.ts';
 export * from './parse.ts';
+export * from './enrich/index.ts';
+export * from './highlights/index.ts';

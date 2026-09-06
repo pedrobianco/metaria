@@ -1,0 +1,13 @@
+{
+  "name": "@metar/airports",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Diretório e resolver de aeroportos (OurAirports). Busca em memória, sem rede em tempo de execução.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {}
+}
