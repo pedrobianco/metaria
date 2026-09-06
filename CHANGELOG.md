@@ -5,7 +5,9 @@ Versionamento conforme [SemVer](https://semver.org/lang/pt-BR/). Ver [SDD-15](do
 
 Cada entrada registra a fase do [SDD-13](docs/sdd/SDD-13-repositorio-e-execucao.md) concluída e os requisitos entregues.
 
-## [Não lançado]
+## [0.2.0] — 2026-09-06
+
+Fases **F4 a F11** concluídas: parser validado sobre corpus real, diretório de aeroportos, enrichment, destaques, gateway de provedores, processo principal com IPC, interface e empacotamento `.exe` com workflow de release.
 
 ### Adicionado
 
@@ -15,11 +17,16 @@ Cada entrada registra a fase do [SDD-13](docs/sdd/SDD-13-repositorio-e-execucao.
 - **F8** — `@metar/gateway`: cadeia AWC → REDEMET → tgftp com cache em duas camadas, *circuit breaker*, *token bucket*, coalescência de requisições e retry (`RF-GW-1..8`, `RNF-GW-1..9`); testado só com respostas gravadas.
 - **F9** — `@metar/desktop`: processo principal com segurança de janela (`contextIsolation`, `sandbox`, CSP), os 6 canais IPC (`RF-IPC-1..14`), settings e window-state com escrita atômica.
 - **F10** — `@metar/viewmodel` (ViewModel, decodificação de tokens, painel de pista) e `@metar/web` (React/Vite) — UI verificada rodando ao vivo.
-- **F11 parcial** — `electron-builder.yml`, `release.yml`, `npm run build:win`: os dois `.exe` reais gerados e dentro dos limites de tamanho (`RNF-PKG-2`). Falta `build/icon.ico`, a tela "Sobre" e o aviso de versão nova.
+- **F11** — `electron-builder.yml`, `release.yml`, `npm run build:win`: instalador NSIS e portátil (`RF-PKG-1`, `RF-PKG-2`), ícone próprio (`RF-PKG-7`), índice de aeroportos embarcado (`RF-PKG-5`), conferência de tamanho no release (`RNF-PKG-2`) e corpo da Release com changelog, checksums e aviso do SmartScreen (`RF-REL-11`). Build real: instalador 107,9 MB, portátil 107,5 MB, instalado 377,0 MB.
 - **Rastreabilidade de F9–F11 fechada** — os 70 requisitos que faltavam citar o ID no título do teste foram fechados; 0 faltando, 9 adiados com motivo (`npm run check-traceability`). No caminho, 6 lacunas reais de comportamento foram encontradas e corrigidas (não eram só bookkeeping): estado da sessão (`RF-UI-3`, com um bug de carregamento duplicado corrigido), tema nativo do Electron (`RNF-UI-4`), ícone próprio (`RF-PKG-7`, com o logo enviado pelo usuário — placeholder, marca ainda não validada formalmente), aviso de versão nova (`RF-REL-15..18`), corpo da GitHub Release com changelog/checksums/aviso do SmartScreen (`RF-REL-11`) e ícone nos destaques (`RNF-UI-2`).
 - **Cache L2 do gateway**: teste que comparava contra o relógio real corrigido (falhava sozinho depois de ~6h, sem relação com bug de produção).
 - **Limiar de cobertura recalibrado por pacote** (core linhas ≥95%, demais ≥80% — o que o SDD-12 realmente pede, confirmado que o Vitest 4 aplica limiares por glob corretamente) e `fixtures/airports/test-index.json` criado para os testes de `airports`/`services` pararem de depender do índice real (gitignorado) e rodarem de verdade no CI.
-- 419 testes no total.
+- 427 testes no total.
+
+### Corrigido
+
+- **CI verde de ponta a ponta.** Quatro problemas empilhados, cada um escondendo o próximo (o Actions para no primeiro passo que falha): teste do cache L2 que comparava contra o relógio real; limiar de cobertura mais estrito que o SDD-12; os 70 requisitos de rastreabilidade; e o CI rodando Node 20, que não executa `.ts` (`RNF-CI-3` — agora Node 24, com teste amarrando a versão ao piso de `engines`).
+- **Release que não teria funcionado.** Validado rodando `build:win` de verdade antes de cortar a tag: o índice de aeroportos não era gerado no job (`.exe` sairia sem índice, `RF-PKG-5`); os artefatos saíam com os nomes padrão do electron-builder, com espaços, que não casam com os globs que publicam a release (`RF-PKG-1`, `RF-PKG-2`); e o script de tamanho estourava por não criar `fixtures/packaging/`.
 
 - **F4 fechada** — `scripts/fetch-corpus.ts` (`RF-TST-1`, corpus real de 8.193 METAR/SPECI únicos) e `scripts/check-traceability.ts` (`RF-TST-3`/`RF-TST-4`, gate por prefixo de módulo, publicado como artefato do CI). 21 testes novos: gate do corpus real (`packages/core/test/corpus.test.ts`), requisitos de processo/CI verificáveis por arquivo (`packages/core/test/meta.test.ts`), e as lacunas de rastreabilidade que sobraram em F1–F3 (`RF-ENG-3`, `RF-ENG-6`, `RF-RDR-27`, `RF-VAL-1`, `RF-VAL-13` completo). 167 testes no total.
 
