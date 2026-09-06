@@ -266,6 +266,10 @@ describe('SDD-15 — release.yml', () => {
     expect(releaseYml()).toMatch(/draft:\s*true/);
   });
 
+  it('RF-REL-10: publicar sem os binários falha o job em vez de sair release vazia', () => {
+    expect(releaseYml()).toMatch(/fail_on_unmatched_files:\s*true/);
+  });
+
   it('RF-REL-14: permissão contents: write só no job de release', () => {
     expect(releaseYml()).toMatch(/permissions:\s*\n\s*contents:\s*write/);
   });

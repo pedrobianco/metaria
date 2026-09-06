@@ -43,11 +43,20 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           npm run build-release-notes -- "$version" dist/SHA256SUMS.txt release-notes.md
 
+      # Confere que existe o que anexar ANTES de criar a release: publicar uma release sem os
+      # binários é pior que falhar o job (RF-REL-10).
+      - name: Confere os artefatos antes de publicar
+        shell: bash
+        run: |
+          ls -l dist/Metaria-Setup-*.exe dist/Metaria-*-portable.exe dist/SHA256SUMS.txt
+          test -s release-notes.md || { echo "release-notes.md vazio ou ausente"; exit 1; }
+
       - uses: softprops/action-gh-release@v2
         with:
           draft: true # RF-REL-13
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
           body_path: release-notes.md
+          fail_on_unmatched_files: true # RF-REL-10 — nunca publicar release sem os .exe
           files: |
             dist/Metaria-Setup-*.exe
             dist/Metaria-*-portable.exe
