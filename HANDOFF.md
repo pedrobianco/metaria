@@ -1,7 +1,7 @@
 # HANDOFF — contexto para retomar em outra máquina
 
 > Cole este arquivo (ou peça para o Claude lê-lo) ao abrir uma sessão nova.
-> Última atualização: **06/09/2026**.
+> Última atualização: **06/09/2026** (sessão de sincronização/CI, à tarde).
 
 ---
 
@@ -66,14 +66,15 @@ Stack: **TypeScript + Electron**, monorepo com npm workspaces. Alternativa desca
 
 ```bash
 npm install
-npm test              # 146 testes
-npm run coverage      # linhas 99,6 % · ramos 89,5 %
+npm test              # 419 testes (+6 pulados sem o índice real/corpus — RNF-TST-1)
+npm run coverage      # limiares por pacote (core linhas ≥95%; demais ≥80% — SDD-12)
 npm run typecheck
+npm run check-traceability  # 0 faltando, 9 adiados com motivo
 ```
 
 **F4 fechada em 06/09/2026.** `scripts/fetch-corpus.ts` baixa um corpus real da AWC (achado §6.8: a API tem teto de ~400 linhas por chamada, então o script varre dezenas de lotes pequenos) — a coleta atual tem 8.193 METAR/SPECI reais únicos em `fixtures/corpus/` (gitignorado, "50k" do rascunho anterior era aspiracional, não uma meta com ID). `packages/core/test/corpus.test.ts` roda 0-exceções, <0,5% não reconhecidos e a regressão de 20% de `CA-VAL-3` sobre esse corpus — só localmente (`npm run fetch-corpus` antes de `npm test`); pula sem falhar quando o corpus não existe, porque é gitignorado e nenhum teste pode tocar rede (`RNF-TST-1`). **Isso deixa uma lacuna real:** `RF-CI-3` (SDD-15) pede esse gate também no CI, mas hoje não há como sem violar `RNF-CI-1` (CI sem rede) ou versionar o corpus — falta decidir um cache (`actions/cache` ou similar) antes de fechar isso em CI.
 
-`scripts/check-traceability.ts` (`RF-TST-3`) existe, roda no CI e publica `reports/traceability.json` como artefato (`RF-TST-4`). Gate por prefixo do ID (não por arquivo SDD — evita contar um requisito citado em prosa por outra spec como "pertencendo" a ela). Hoje: 0 exigidos faltando; 7 adiados com motivo documentado no próprio script (`DEFERRED`) — 4 são regra de processo humano ou de interface do GitHub, não testável por arquivo; `RF-TST-5` é o job semanal não bloqueante, propositalmente para F11+.
+`scripts/check-traceability.ts` (`RF-TST-3`) existe, roda no CI e publica `reports/traceability.json` como artefato (`RF-TST-4`). Gate por prefixo do ID (não por arquivo SDD — evita contar um requisito citado em prosa por outra spec como "pertencendo" a ela). Hoje (fechado em 06/09/2026, sessão de tarde): **0 exigidos faltando**; 9 adiados com motivo documentado no próprio script (`DEFERRED`) — a maioria é regra de processo humano ou de interface do GitHub, ou meta de tempo que só o binário real pode medir; `RF-TST-5` é o job semanal não bloqueante, propositalmente para F11+. Varre `*.test.ts` **e** `*.test.tsx` (achado desta sessão — só `.ts` deixava todo ID citado em teste de componente React invisível pro scanner).
 
 **F5 + F6 fechadas em 06/09/2026.** `@metar/airports` (índice de ~29.600 aeroportos e ~27.800 pistas gerado por `scripts/build-airport-index.ts`; resolver com busca exata, igualdade, prefixo e fuzzy por trigramas, com índice invertido — busca linear nos ~30 mil registros estourava os 5 ms de `RNF-APT-2`). `packages/core/src/enrich/` (SDD-06): teto, umidade, pressão, altitude-densidade, categoria de voo e componentes de vento por pista, incluindo VRB, rajada e `dddVddd`.
 
@@ -93,15 +94,26 @@ npm run typecheck
 
 **F11 — o que fechou e o que falta:**
 - `electron-builder.yml`, `.github/workflows/release.yml` e os scripts `build`/`build:desktop`/`build:win` existem e o `npm run build` (typecheck + compilar desktop + `vite build`) roda limpo.
-- **Falta um `build/icon.ico` de verdade** (16 a 256 px) — sem ele, `RF-PKG-7` não fecha; o electron-builder usa o ícone padrão do Electron.
-- O primeiro `npx electron-builder --win` real estava rodando no fim desta sessão — conferir o resultado (`dist/win-unpacked`, os dois `.exe`, tamanhos contra `RNF-PKG-2`) antes de marcar `CA-PKG-1..6` como fechados.
-- Tela "Sobre" (`RF-PKG-13`, `CA-PKG-6`) e o aviso de versão nova (`RF-REL-15..18`) ainda não foram implementados na UI.
+- `build/icon.ico` + `build/icon.png` existem e estão ligados no `electron-builder.yml` e no `BrowserWindow` — **mas é um placeholder** (ver §4 acima), ninguém validou a marca formalmente.
+- Tela "Sobre" (`RF-PKG-13`, `CA-PKG-6`) e o aviso de versão nova (`RF-REL-15..18`) implementados e testados (ver §4).
+- **Ainda falta rodar `npm run build:win` de novo** desde as mudanças desta sessão (ícone, `update-check.ts`, `check-package-size.ts`) e conferir o resultado real (`dist/win-unpacked`, os dois `.exe`, tamanhos contra `RNF-PKG-2` — `fixtures/packaging/size-baseline.json` ainda não existe, a primeira execução de `npm run check-package-size` no release real vai criá-la) antes de marcar `CA-PKG-1..6` como fechados. Não instalei nem rodei os `.exe` (ação com efeito real na máquina).
 
 **Build real conferido em 06/09/2026:** `npm run build:win` produziu os dois `.exe` de verdade — instalador 108 MB e portátil 108 MB (`RNF-PKG-2` pede ≤150 MB — passa), `dist/win-unpacked` em 377 MB (limite 400 MB — passa, mas perto). Não instalei nem rodei os `.exe` (ação com efeito real na máquina) — falta conferir `CA-PKG-2..4` manualmente.
 
-**Rastreabilidade ficou pendente para F9–F11:** com os pacotes `desktop`/`viewmodel`/`web` agora existindo, `check-traceability` passou a exigir ~70 requisitos que ainda não têm teste nomeando o ID (`RF-IPC-*`, `RF-VM-*`, `RF-UI-*`, parte de `RF-GW-*`/`RF-HL-*`/`RF-ENR-*`/`RF-APT-*`). O comportamento em si está implementado e testado (309 testes, gateway com respostas gravadas, UI verificada ao vivo no navegador) — o que falta é a bookkeeping de citar cada ID no título do teste, no mesmo padrão que F1–F8 já seguem. `npm run check-traceability` lista exatamente quais.
+**Rastreabilidade de F9–F11 fechada em 06/09/2026 (sessão de tarde).** `check-traceability` estava com 70 requisitos sem teste que citasse o ID; hoje são **0 faltando, 9 adiados com motivo escrito** (ver o próprio `npm run check-traceability` ou `reports/traceability.json`). Isso NÃO era só bookkeeping — ao mapear cada ID descobri e corrigi 6 lacunas reais de comportamento que a sessão anterior achava fechadas:
 
-**Próximo passo sugerido:** decidir entre (a) fechar a rastreabilidade de F9–F11 primeiro (mecânico, mas são ~70 itens) ou (b) seguir para os itens que faltam de fato em F11 (ícone, tela "Sobre", aviso de versão nova) e voltar à rastreabilidade depois.
+1. **RF-UI-3 (estado da sessão)** não estava implementado — `startupAirport` só existia como campo editável em Configurações, nada lia/gravava automaticamente. Implementado (`App.tsx`) e achei de brinde um bug real no meio do caminho: a primeira versão gravava `startupAirport` a cada `getReport` bem-sucedido E reagia a mudanças de `settings` para restaurar — isso criava um loop que carregava o relatório 2x. Corrigido isolando a restauração da busca inicial de `getSettings` (não do estado reativo).
+2. **RNF-UI-4 (`nativeTheme`)** não estava ligado no processo principal — só o `data-theme` do renderer existia. Adicionado `applyNativeTheme()` em `main/index.ts`, no startup e em cada `settings:set`.
+3. **RF-PKG-7 (ícone)** — o usuário mandou o logo novo (`build/icon.ico` + `build/icon.png`, gerado via `sharp`/`png-to-ico`, instalados com `--no-save` só para essa geração pontual — não ficaram como dependência). Recorte é a marca "M com avião", sem o texto (ilegível a 16-32px). **É um placeholder** — ninguém validou a marca formalmente, só decidiu "põe no sistema".
+4. **RF-REL-15..18 (aviso de versão nova)** não existia nenhum código. Implementado `packages/desktop/src/main/update-check.ts` (`checkForUpdate`/`pickUpdate`/`isNewerVersion`, fetch injetável, cache em disco com 1x/dia), exposto via `AppStatus.updateAvailable`, renderizado como aviso discreto em `App.tsx` com link `target="_blank"` (passa pelo `setWindowOpenHandler`/`RNF-IPC-5`, `github.com` já estava na lista de hosts permitidos).
+5. **RF-REL-11 (corpo da release)** — o `release.yml` não montava corpo nenhum pro `softprops/action-gh-release`. Adicionado `scripts/build-release-notes.ts` (seção do CHANGELOG + checksums + aviso do SmartScreen).
+6. **RNF-UI-2 (destaque com ícone E texto)** — `Highlights.tsx` só renderizava o texto, nunca um ícone. Adicionado um mapa de glifo Unicode por `icon` (sem SVG/fonte externa — RNF-UI-5 proíbe CDN).
+
+Também achei e corrigi **dois bugs no próprio `check-traceability.ts`** (não no app): (a) o varredor de teste só reconhecia `*.test.ts`, ignorando os `*.test.tsx` que este trabalho introduziu — todo ID citado só em JSX contava como "faltando"; (b) `it.skipIf(...)('ID: ...')` não bate no regex que procura `it(`/`describe(` puro — dois testes de `RF-APT-2`/`RNF-APT-1` sumiram da cobertura só por causa da sintaxe. Os dois corrigidos.
+
+**Limiar de cobertura recalibrado para bater com o SDD-12 de verdade.** O limiar global anterior (95/95/88/95 para tudo) era mais estrito do que a spec pede (SDD-12 só define *linhas*: core ≥95%, demais pacotes ≥80%) — e nunca teria fechado sozinho, porque quase todo o pacote `airports` e boa parte de `services.ts` rodavam só localmente (`describe.skipIf` no índice real gitignorado) e ficavam de fato descobertos no CI. Corrigido em duas frentes: (a) criei `fixtures/airports/test-index.json` (6 aeroportos fixos, SBKP/SBGR com os mesmos dados reais já usados no resto da suíte) para os testes de `resolve.ts`/`services.ts` pararem de depender do índice real de ~30 mil aeroportos; (b) `vitest.config.ts` agora usa limiares por *glob* — um por pacote, só de linhas, nos valores que o SDD-12 realmente pede — confirmando empiricamente que o Vitest 4 aplica isso corretamente (a nota antiga de incerteza não vale mais).
+
+**Causa raiz do CI vermelho (antes desta sessão):** três problemas empilhados, não um só — (1) `packages/gateway/test/cache.test.ts` comparava uma data fixa (`2026-09-06T03:00:00Z`) contra `Date.now()` com TTL de 6h: passava só nas primeiras horas depois de escrito, falha sozinho depois, sem relação com bug de produção; (2) o limiar de cobertura global (ver acima); (3) os 70 requisitos de rastreabilidade. Os três estão resolvidos.
 
 ---
 

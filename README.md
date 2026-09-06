@@ -16,7 +16,7 @@ em vento com componentes por pista, visibilidade, teto, temperatura, ponto de or
 
 ## Estado
 
-**Parser METAR implementado e testado. Interface ainda não existe.**
+**Parser, aeroportos, gateway, processo principal e interface implementados. Empacotamento em andamento.**
 
 | Fase | Escopo | Estado |
 |---|---|---|
@@ -24,16 +24,16 @@ em vento com componentes por pista, visibilidade, teto, temperatura, ponto de or
 | F1 | Tipos, normalização, tokenizer | ✅ |
 | F2 | Motor de leitores de grupo | ✅ |
 | F3 | Os 22 leitores de grupo | ✅ |
-| F4 | Validação · corpus real · fuzzing | 🚧 validação e propriedades prontas; falta o corpus congelado |
-| F5 | Diretório e resolver de aeroportos | ⬜ |
-| F6 | Enrichment e componentes de vento | ⬜ |
-| F7 | Regras de destaque | ⬜ |
-| F8 | Weather gateway (provedores, cache) | ⬜ |
-| F9 | Processo principal e IPC | ⬜ |
-| F10 | ViewModel e interface | ⬜ |
-| F11 | Empacotamento `.exe` e workflow de release | ⬜ |
+| F4 | Validação · corpus real · fuzzing | ✅ |
+| F5 | Diretório e resolver de aeroportos | ✅ |
+| F6 | Enrichment e componentes de vento | ✅ |
+| F7 | Regras de destaque | ✅ |
+| F8 | Weather gateway (provedores, cache) | ✅ |
+| F9 | Processo principal e IPC | ✅ |
+| F10 | ViewModel e interface | ✅ |
+| F11 | Empacotamento `.exe` e workflow de release | 🚧 build real gerado; falta validar o `.exe` instalado |
 
-**146 testes · cobertura de linhas 99,6 % · ramos 89,5 % · 0 exceções em modo LENIENT.**
+**419 testes · rastreabilidade 0 requisitos faltando (`npm run check-traceability`) · 0 exceções em modo LENIENT.**
 
 ---
 
