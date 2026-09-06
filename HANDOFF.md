@@ -96,7 +96,12 @@ npm run check-traceability  # 0 faltando, 9 adiados com motivo
 - `electron-builder.yml`, `.github/workflows/release.yml` e os scripts `build`/`build:desktop`/`build:win` existem e o `npm run build` (typecheck + compilar desktop + `vite build`) roda limpo.
 - `build/icon.ico` + `build/icon.png` existem e estão ligados no `electron-builder.yml` e no `BrowserWindow` — **mas é um placeholder** (ver §4 acima), ninguém validou a marca formalmente.
 - Tela "Sobre" (`RF-PKG-13`, `CA-PKG-6`) e o aviso de versão nova (`RF-REL-15..18`) implementados e testados (ver §4).
-- **Ainda falta rodar `npm run build:win` de novo** desde as mudanças desta sessão (ícone, `update-check.ts`, `check-package-size.ts`) e conferir o resultado real (`dist/win-unpacked`, os dois `.exe`, tamanhos contra `RNF-PKG-2` — `fixtures/packaging/size-baseline.json` ainda não existe, a primeira execução de `npm run check-package-size` no release real vai criá-la) antes de marcar `CA-PKG-1..6` como fechados. Não instalei nem rodei os `.exe` (ação com efeito real na máquina).
+- **`build:win` validado de verdade em 06/09/2026**, antes de cortar a v0.2.0 — e valeu a pena: achou **três** coisas que teriam quebrado o release, todas invisíveis sem rodar o empacotamento real.
+  1. O `release.yml` não gerava `data/airports.index.json` (gitignorado, vai como `extraResources`): o `.exe` sairia sem índice e não resolveria aeroporto nenhum.
+  2. O electron-builder usava os nomes padrão dele — `Metaria Setup 0.1.0.exe`, `Metaria 0.1.0.exe`, **com espaços** — que não casam com `RF-PKG-1`/`RF-PKG-2` nem com os globs que anexam os artefatos: a release sairia **sem anexo nenhum**. Fixado com `artifactName` nos dois alvos.
+  3. `check-package-size.ts` gravava a baseline sem criar `fixtures/packaging/` antes (ENOENT na primeira execução, que é justamente a do release).
+- Medidas reais: instalador **107,9 MB**, portátil **107,5 MB**, instalado **377,0 MB** (limites 150/150/400 — passa, mas o instalado está perto). Baseline em `fixtures/packaging/size-baseline.json`, versionada, para a regressão de 20% ter contra o que comparar.
+- **`CA-PKG-2` e `CA-PKG-4` continuam não verificados**: instalar o `.exe`, conferir que não pede UAC, que cria atalho, e que desinstalar preserva `%APPDATA%` só com confirmação. É ação com efeito real na máquina, feita à mão.
 
 **Build real conferido em 06/09/2026:** `npm run build:win` produziu os dois `.exe` de verdade — instalador 108 MB e portátil 108 MB (`RNF-PKG-2` pede ≤150 MB — passa), `dist/win-unpacked` em 377 MB (limite 400 MB — passa, mas perto). Não instalei nem rodei os `.exe` (ação com efeito real na máquina) — falta conferir `CA-PKG-2..4` manualmente.
 
