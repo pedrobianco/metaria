@@ -77,7 +77,13 @@ export function createMockBridge(): MetarBridge {
       return delay(icao === 'SBGR' ? 'METAR SBGR 060300Z 09008KT 9999 FEW030 24/18 Q1015 NOSIG' : 'METAR SBKP 060300Z 15015G25KT 4000 -RA BKN012 OVC040 24/22 Q1013 TEMPO 3000 +TSRA BKN008');
     },
     async getStatus() {
-      const status: AppStatus = { version: '0.1.0-dev', online: true, providers: [{ id: 'awc', breakerOpen: false }], airportIndexGeneratedAt: new Date().toISOString() };
+      const status: AppStatus = {
+        version: '0.1.0-dev',
+        buildDateUtc: 'dev (não empacotado)',
+        online: true,
+        providers: [{ id: 'awc', breakerOpen: false }],
+        airportIndexGeneratedAt: new Date().toISOString(),
+      };
       return delay(status);
     },
     async getSettings() {

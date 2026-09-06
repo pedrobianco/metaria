@@ -67,7 +67,21 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   redemetApiKey?: string;
   crosswindHighlightKt: number;         // RF-HL-10
-  startupAirport?: string;
+  startupAirport?: string;              // RF-UI-3 — último aeroporto visto
+  startupRunway?: string;               // RF-UI-3 — última pista selecionada
+}
+
+// RF-REL-15 — resultado (em segundo plano, no máximo 1x/dia) da verificação de versão nova.
+export interface UpdateInfo { version: string; url: string; }
+export interface ProviderStatus { id: string; breakerOpen: boolean; }
+
+export interface AppStatus {
+  version: string;
+  buildDateUtc: string;                 // RF-PKG-11 — "desconhecida" fora de um pacote empacotado
+  online: boolean;
+  providers: ProviderStatus[];
+  airportIndexGeneratedAt: string;
+  updateAvailable?: UpdateInfo;         // RF-REL-15 — presente só quando há versão mais nova
 }
 ```
 

@@ -51,7 +51,9 @@ export interface Settings {
   redemetApiKey?: string;
   /** RF-HL-10 */
   crosswindHighlightKt: number;
+  /** RF-UI-3 — último aeroporto e pista vistos, restaurados na abertura. */
   startupAirport?: string;
+  startupRunway?: string;
 }
 
 export interface ProviderStatus {
@@ -59,11 +61,20 @@ export interface ProviderStatus {
   breakerOpen: boolean;
 }
 
+/** RF-REL-15 — versão publicada mais recente, quando mais nova que a instalada. */
+export interface UpdateInfo {
+  version: string;
+  url: string;
+}
+
 export interface AppStatus {
   version: string;
+  /** RF-PKG-11 — data do build, "desconhecida" fora de um pacote gerado por `build:desktop`. */
+  buildDateUtc: string;
   online: boolean;
   providers: ProviderStatus[];
   airportIndexGeneratedAt: string;
+  updateAvailable?: UpdateInfo;
 }
 
 export interface SearchAirportsResult {

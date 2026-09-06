@@ -36,6 +36,12 @@ async function main(): Promise<void> {
     await writeFile(path.join(outDir, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
     console.log(`packages-out/${name}/package.json — main: ${pkg.main as string}`);
   }
+
+  // RF-PKG-11 — data do build, mostrada na tela "Sobre" (main/index.ts lê este arquivo; em dev,
+  // ele não existe e o status cai para "desconhecida").
+  const desktopOutDir = path.join(REPO_ROOT, 'packages-out', 'desktop');
+  await mkdir(desktopOutDir, { recursive: true });
+  await writeFile(path.join(desktopOutDir, 'build-info.json'), `${JSON.stringify({ buildDateUtc: new Date().toISOString() })}\n`, 'utf8');
 }
 
 main().catch((err: unknown) => {

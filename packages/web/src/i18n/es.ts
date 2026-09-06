@@ -45,6 +45,11 @@ export const es: Strings = {
   aboutScope:
     'Metaria describe las condiciones informadas en el METAR. No calcula el rendimiento, no compara con los límites de la aeronave ni evalúa la aptitud operacional.',
   aboutDeveloper: 'Desarrollado por Pedro Bianco',
+  aboutBuildDate: 'Compilación generada el',
+  aboutSmartScreen:
+    'El instalador no está firmado digitalmente — Windows SmartScreen puede advertir "Windows protegió su PC". Haz clic en "Más información → Ejecutar de todas formas".',
+  updateAvailable: (version: string) => `Nueva versión disponible: ${version}.`,
+  updateAvailableLink: 'Ver en GitHub',
   vrbWorstCase: 'Viento variable — peor caso',
   crosswindSideOf: (kt: number, side: string) => `${kt} kt por la ${side}`,
   close: 'Cerrar',

@@ -55,12 +55,25 @@ describe('SDD-11 — buildViewModel', () => {
     for (const term of forbidden) expect(text).not.toContain(term);
   });
 
-  it('CA-VM-3: decoded.length === número de tokens, incluindo os não reconhecidos', () => {
+  it('RF-VM-5 / CA-VM-3: decoded.length === número de tokens, incluindo os não reconhecidos', () => {
     const raw = 'METAR SBKP 040200Z 10006KT ZZZZ99 CAVOK 20/14 Q1016';
     const obs = parseMetar(raw, { now: NOW });
     const vm = buildViewModel(obs, enrich(obs, { now: NOW }), [], AIRPORT);
     expect(vm.decoded).toHaveLength(8); // METAR SBKP 040200Z 10006KT ZZZZ99 CAVOK 20/14 Q1016
     expect(vm.decoded.find((d) => d.token === 'ZZZZ99')?.explanation).toBe('não reconhecido');
+  });
+
+  function hasFunctionValue(value: unknown): boolean {
+    if (typeof value === 'function') return true;
+    if (Array.isArray(value)) return value.some(hasFunctionValue);
+    if (typeof value === 'object' && value !== null) return Object.values(value).some(hasFunctionValue);
+    return false;
+  }
+
+  it('RNF-VM-1: o ViewModel é serializável — round-trip JSON idêntico e nenhuma função em nenhum nível', () => {
+    const vm = vmFor('METAR SBKP 040200Z 15015G25KT 4000 -RA BKN012 20/14 Q1016 WS ALL RWY NOSIG');
+    expect(hasFunctionValue(vm)).toBe(false);
+    expect(JSON.parse(JSON.stringify(vm))).toEqual(vm);
   });
 
   it('RF-VM-6: o disclaimer está sempre presente', () => {

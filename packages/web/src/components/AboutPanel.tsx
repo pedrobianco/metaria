@@ -19,12 +19,16 @@ export default function AboutPanel({ t, onClose }: { t: Strings; onClose: () => 
               {t.aboutVersion}: {status.version}
             </p>
             <p>
+              {t.aboutBuildDate}: {status.buildDateUtc}
+            </p>
+            <p>
               {t.aboutIndexDate}: {status.airportIndexGeneratedAt}
             </p>
           </>
         )}
         <p>{t.aboutAttribution}: NOAA/AWC, DECEA/REDEMET, OurAirports</p>
         <p className="muted">{t.aboutScope}</p>
+        <p className="muted">{t.aboutSmartScreen}</p>
         <p className="muted about-developer">{t.aboutDeveloper}</p>
         <div className="modal-actions">
           <button onClick={onClose}>{t.close}</button>

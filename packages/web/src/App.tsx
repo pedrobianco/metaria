@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { GetReportResult, IpcErrorCode, ResolvedAirport, Settings } from '@metar/desktop/shared';
+import type { GetReportResult, IpcErrorCode, ResolvedAirport, Settings, UpdateInfo } from '@metar/desktop/shared';
 import Header from './components/Header.tsx';
 import Highlights from './components/Highlights.tsx';
 import Blocks from './components/Blocks.tsx';
@@ -35,15 +35,32 @@ export default function App() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [online, setOnline] = useState(true);
+  const [updateAvailable, setUpdateAvailable] = useState<UpdateInfo | undefined>(undefined);
   const [settings, setSettingsState] = useState<Settings>({ language: DEFAULT_LOCALE, theme: 'system', crosswindHighlightKt: 15 });
   const [showSettings, setShowSettings] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const loadReportRef = useRef<(targetIcao: string, runway?: string) => void>(() => undefined);
   const t = stringsFor(settings.language);
 
   useEffect(() => {
-    window.metar.getSettings().then(setSettingsState).catch(() => undefined);
-    window.metar.getStatus().then((s) => setOnline(s.online)).catch(() => undefined);
+    window.metar
+      .getSettings()
+      .then((s) => {
+        setSettingsState(s);
+        // RF-UI-3 — restaura o último aeroporto e pista, uma vez, a partir da BUSCA inicial (não
+        // do estado `settings` reativo: o autosave abaixo também escreve startupAirport a cada
+        // carga, e reagir a `settings` de novo criaria um loop que carrega o relatório 2x).
+        if (s.startupAirport !== undefined) loadReportRef.current(s.startupAirport, s.startupRunway);
+      })
+      .catch(() => undefined);
+    window.metar
+      .getStatus()
+      .then((s) => {
+        setOnline(s.online);
+        setUpdateAvailable(s.updateAvailable);
+      })
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -59,12 +76,19 @@ export default function App() {
         setReport(r);
         setIcao(targetIcao);
         setSelectedRunway(r.viewModel.runway?.selected);
+        // RF-UI-3 — estado da sessão (último aeroporto e pista), restaurado na próxima abertura.
+        const selected = r.viewModel.runway?.selected;
+        window.metar
+          .setSettings({ startupAirport: targetIcao, ...(selected !== undefined ? { startupRunway: selected } : {}) })
+          .then(setSettingsState)
+          .catch(() => undefined);
       })
       .catch((err: { code?: IpcErrorCode; message?: string }) => {
         setError(err.code !== undefined ? errorMessage(t, err.code) : (err.message ?? 'Erro inesperado.'));
       })
       .finally(() => setLoading(false));
   }, [t]);
+  loadReportRef.current = loadReport;
 
   useEffect(() => {
     if (query.trim() === '') {
@@ -132,6 +156,15 @@ export default function App() {
           ℹ
         </button>
       </div>
+
+      {updateAvailable !== undefined && (
+        <p className="update-banner muted">
+          {t.updateAvailable(updateAvailable.version)}{' '}
+          <a href={updateAvailable.url} target="_blank" rel="noreferrer">
+            {t.updateAvailableLink}
+          </a>
+        </p>
+      )}
 
       {ambiguous && results.length > 0 && (
         <div className="card ambiguous">

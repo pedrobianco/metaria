@@ -22,6 +22,10 @@ export interface ServicesDeps {
   airportIndexGeneratedAt: string;
   appVersion: string;
   getSettings: () => Promise<Settings>;
+  /** RF-PKG-11 — "desconhecida" fora de um pacote gerado por `build:desktop`. */
+  buildDateUtc?: string;
+  /** RF-REL-15 — resultado (assíncrono, em segundo plano) da última verificação de versão nova. */
+  getUpdateInfo?: () => AppStatus['updateAvailable'];
 }
 
 export interface Services {
@@ -114,11 +118,14 @@ export function createServices(deps: ServicesDeps): Services {
     },
 
     async getStatus() {
+      const updateAvailable = deps.getUpdateInfo?.();
       return {
         version: deps.appVersion,
+        buildDateUtc: deps.buildDateUtc ?? 'desconhecida',
         online: await deps.isOnline(),
         providers: [],
         airportIndexGeneratedAt: deps.airportIndexGeneratedAt,
+        ...(updateAvailable !== undefined ? { updateAvailable } : {}),
       };
     },
   };

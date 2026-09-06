@@ -43,6 +43,11 @@ export const ptBR = {
   aboutScope:
     'O Metaria descreve as condições relatadas no METAR. Não calcula desempenho, não compara com limites de aeronave e não avalia aptidão operacional.',
   aboutDeveloper: 'Desenvolvido por Pedro Bianco',
+  aboutBuildDate: 'Build gerado em',
+  aboutSmartScreen:
+    'O instalador não é assinado digitalmente — o SmartScreen do Windows pode avisar "O Windows protegeu o computador". Clique em "Mais informações → Executar assim mesmo".',
+  updateAvailable: (version: string) => `Nova versão disponível: ${version}.`,
+  updateAvailableLink: 'Ver no GitHub',
   vrbWorstCase: 'Vento variável — pior caso',
   crosswindSideOf: (kt: number, side: string) => `${kt} kt pela ${side}`,
   close: 'Fechar',

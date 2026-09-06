@@ -45,6 +45,11 @@ export const en: Strings = {
   aboutScope:
     'Metaria describes the conditions reported in the METAR. It does not calculate performance, compare against aircraft limits, or assess operational fitness.',
   aboutDeveloper: 'Developed by Pedro Bianco',
+  aboutBuildDate: 'Build generated on',
+  aboutSmartScreen:
+    'The installer is not digitally signed — Windows SmartScreen may warn "Windows protected your PC". Click "More info → Run anyway".',
+  updateAvailable: (version: string) => `New version available: ${version}.`,
+  updateAvailableLink: 'View on GitHub',
   vrbWorstCase: 'Variable wind — worst case',
   crosswindSideOf: (kt: number, side: string) => `${kt} kt from the ${side}`,
   close: 'Close',
