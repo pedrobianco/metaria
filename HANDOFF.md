@@ -103,6 +103,13 @@ npm run check-traceability  # 0 faltando, 9 adiados com motivo
 - Medidas reais: instalador **107,9 MB**, portátil **107,5 MB**, instalado **377,0 MB** (limites 150/150/400 — passa, mas o instalado está perto). Baseline em `fixtures/packaging/size-baseline.json`, versionada, para a regressão de 20% ter contra o que comparar.
 - **`CA-PKG-2` e `CA-PKG-4` continuam não verificados**: instalar o `.exe`, conferir que não pede UAC, que cria atalho, e que desinstalar preserva `%APPDATA%` só com confirmação. É ação com efeito real na máquina, feita à mão.
 
+**v0.2.0 publicada (rascunho) em 06/09/2026 — o `release.yml` rodou inteiro pela primeira vez.** Duas coisas que só apareceram no CI real, ambas corrigidas:
+
+- **Publicação implícita do electron-builder.** Rodando numa tag, ele tenta publicar a release sozinho e morre pedindo `GH_TOKEN` — *depois* de já ter construído os dois `.exe`. Quem publica aqui é o `action-gh-release`. `build:win` agora passa `--publish never` (o electron-builder v27 vai exigir `--publish` explícito de qualquer jeito).
+- **Rascunho não aparece na aba Tags.** A release fica numa URL `releases/tag/untagged-<hash>` e só é associada à tag quando alguém publica. A aba *Tags* continua mostrando "Create release from tag" e os dois "Source code" automáticos — que **não são** anexos de release. Se procurar release na aba errada, parece que o workflow não fez nada. Confira sempre em **Releases**, no item com selo "Draft".
+
+`CA-REL-1` conferido no log: os três anexos (`Metaria-Setup-{v}.exe`, `Metaria-{v}-portable.exe`, `SHA256SUMS.txt`) subiram. Tamanhos no runner: 107,0 / 106,6 / 377,0 MB.
+
 **Build real conferido em 06/09/2026:** `npm run build:win` produziu os dois `.exe` de verdade — instalador 108 MB e portátil 108 MB (`RNF-PKG-2` pede ≤150 MB — passa), `dist/win-unpacked` em 377 MB (limite 400 MB — passa, mas perto). Não instalei nem rodei os `.exe` (ação com efeito real na máquina) — falta conferir `CA-PKG-2..4` manualmente.
 
 **Rastreabilidade de F9–F11 fechada em 06/09/2026 (sessão de tarde).** `check-traceability` estava com 70 requisitos sem teste que citasse o ID; hoje são **0 faltando, 9 adiados com motivo escrito** (ver o próprio `npm run check-traceability` ou `reports/traceability.json`). Isso NÃO era só bookkeeping — ao mapear cada ID descobri e corrigi 6 lacunas reais de comportamento que a sessão anterior achava fechadas:
