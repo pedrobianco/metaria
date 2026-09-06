@@ -89,9 +89,9 @@ describe('SDD-15 — workflow de CI', () => {
     }
   });
 
-  it('RF-CI-3: Node 20 com cache npm, e o gate de rastreabilidade fazem parte do workflow', () => {
+  it('RF-CI-3: Node com cache npm, e o gate de rastreabilidade fazem parte do workflow', () => {
     const text = ci();
-    expect(text).toContain('node-version: 20');
+    expect(text).toMatch(/node-version:\s*24/);
     expect(text).toContain('cache: npm');
     expect(text).toContain('check-traceability');
     // O gate de corpus real (0 exceções em LENIENT, <0,5% não reconhecidos)
@@ -116,5 +116,35 @@ describe('SDD-15 — workflow de CI', () => {
     const text = ci();
     const networkish = text.match(/https?:\/\/(?!registry\.npmjs\.org)\S+/g) ?? [];
     expect(networkish).toEqual([]);
+  });
+
+  /**
+   * O CI rodava Node 20 e explodia com ERR_UNKNOWN_FILE_EXTENSION em `node scripts/*.ts`: o
+   * apaga-tipos nativo só existe a partir do Node 22.6 (sem flag do 22.18/23.6 em diante). Ficou
+   * latente porque o passo de rastreabilidade nunca era alcançado — a cobertura falhava antes.
+   */
+  it('RNF-CI-3: a versão do Node nos workflows não é menor que o piso de engines, e suporta apaga-tipos nativo', () => {
+    const pkg = JSON.parse(read('package.json')) as { engines: { node: string } };
+    const enginesFloor = Number(/(\d+)/.exec(pkg.engines.node)?.[1]);
+    expect(enginesFloor).toBeGreaterThanOrEqual(24); // roda .ts direto, sem flag
+
+    for (const workflow of ['.github/workflows/ci.yml', '.github/workflows/release.yml']) {
+      const version = /node-version:\s*(\d+)/.exec(read(workflow))?.[1];
+      expect(version, `${workflow} declara node-version`).toBeDefined();
+      expect(Number(version), workflow).toBeGreaterThanOrEqual(enginesFloor);
+    }
+  });
+
+  it('RNF-CI-3: todo script chamado por npm run que é .ts roda em um Node que sabe apagar tipos', () => {
+    const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+    const tsScripts = Object.entries(pkg.scripts).filter(([, cmd]) => /^node\s+\S+\.ts\b/.test(cmd));
+    expect(tsScripts.length).toBeGreaterThan(0); // se um dia deixar de existir, o requisito some junto
+
+    // Os workflows são a única execução automatizada desses scripts; a checagem de versão acima
+    // é o que garante que eles rodam. Aqui só amarramos que o arquivo citado existe de verdade.
+    for (const [name, cmd] of tsScripts) {
+      const scriptPath = /^node\s+(\S+\.ts)/.exec(cmd)?.[1] ?? '';
+      expect(existsSync(path.join(REPO_ROOT, scriptPath)), `${name} → ${scriptPath}`).toBe(true);
+    }
   });
 });

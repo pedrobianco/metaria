@@ -39,7 +39,7 @@ em vento com componentes por pista, visibilidade, teto, temperatura, ponto de or
 
 ## Começando
 
-Requer **Node 20+**.
+Requer **Node 24+** — o projeto executa `.ts` direto (scripts e processo principal do Electron), apoiado no apaga-tipos nativo do Node.
 
 ```bash
 git clone https://github.com/pedrobianco/metaria.git && cd metaria && npm install

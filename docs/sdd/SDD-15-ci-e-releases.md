@@ -14,7 +14,8 @@ Dois workflows, com papéis distintos:
 ## 1. Workflow de CI
 
 - `RF-CI-1` Roda em `ubuntu-latest` para as fases F0–F10 (o `core` é puro; não precisa de Windows) e passa a incluir `windows-latest` a partir de F11, quando o empacotamento entra.
-- `RF-CI-2` Passos, em ordem: `actions/checkout` → `actions/setup-node` (Node 20, `cache: npm`) → `npm ci` → `npm run typecheck` → `npm run coverage`.
+- `RF-CI-2` Passos, em ordem: `actions/checkout` → `actions/setup-node` (Node 24, `cache: npm`) → `npm ci` → `npm run typecheck` → `npm run coverage`.
+  > **Por que Node 24 e não 20:** o repositório executa `.ts` direto (`node scripts/*.ts`, `electron packages/desktop/src/main/index.ts`), apoiado no apaga-tipos nativo do Node. O Node 20 não tem isso e falha com `ERR_UNKNOWN_FILE_EXTENSION` — a versão do CI precisa acompanhar a decisão de arquitetura. Ver `RNF-CI-3`.
 - `RF-CI-3` **Portões que reprovam o build** (SDD-12):
   - qualquer teste falhando;
   - cobertura abaixo dos limiares de `vitest.config.ts`;
@@ -25,6 +26,7 @@ Dois workflows, com papéis distintos:
 - `RF-CI-5` Permissões mínimas: `contents: read`.
 - `RNF-CI-1` O CI **não acessa a rede** além do registro npm. Nenhum teste chama provedor de METAR (`RNF-TST-1`).
 - `RNF-CI-2` Duração alvo: menos de 3 minutos.
+- `RNF-CI-3` A versão do Node no CI e no release **não pode ser menor** que a declarada em `engines` do `package.json`, que por sua vez precisa suportar o apaga-tipos nativo sem *flag* — o repositório roda `.ts` direto.
 
 ### Proteção de branch (recomendada, configurada na interface do GitHub)
 
@@ -92,7 +94,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+        with: { node-version: 24, cache: npm }        # RNF-CI-3
       - name: Confere tag contra package.json      # RF-REL-6
         shell: bash
         run: |
