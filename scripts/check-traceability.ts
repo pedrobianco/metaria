@@ -104,6 +104,12 @@ const DEFERRED: Record<string, string> = {
   'RNF-CI-2':
     'meta de duração é medida no tempo real de execução do workflow, não é algo estático ' +
     'que um teste possa ler do arquivo YAML.',
+  'RNF-IPC-9':
+    'meta de tempo (< 2 s até a janela aparecer) numa "máquina comum" — medido manualmente no ' +
+    'app empacotado real, não é algo que um teste unitário possa cronometrar de forma confiável.',
+  'RF-REL-5':
+    'tag anotada (git tag -a) é um hábito de quem publica a release, não um arquivo do ' +
+    'repositório — não há o que um teste leia para confirmar isso antes do fato.',
 };
 
 interface RequirementLocation {
@@ -140,7 +146,7 @@ async function extractRequirements(): Promise<RequirementLocation[]> {
 }
 
 async function extractTestedIds(): Promise<Set<string>> {
-  const testFiles = walk(path.join(REPO_ROOT, 'packages'), (f) => f.endsWith('.test.ts'));
+  const testFiles = walk(path.join(REPO_ROOT, 'packages'), (f) => f.endsWith('.test.ts') || f.endsWith('.test.tsx'));
   const tested = new Set<string>();
   for (const file of testFiles) {
     const text = await readFile(file, 'utf8');

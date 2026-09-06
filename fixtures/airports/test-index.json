@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-09-06T00:00:00.000Z",
+  "source": { "airports": "fixture (não ourairports-data — ver RNF-TST-1)", "runways": "fixture (não ourairports-data — ver RNF-TST-1)" },
+  "airports": [
+    {
+      "icao": "SBKP",
+      "iata": "VCP",
+      "name": "Viracopos International Airport",
+      "city": "Campinas",
+      "country": "BR",
+      "lat": -23.0074,
+      "lon": -47.1345,
+      "elevationFt": 2170,
+      "type": "large_airport",
+      "scheduledService": true,
+      "runways": [
+        { "ident": "15", "heading": 128, "headingRef": "TRUE", "lengthFt": 10499, "widthFt": 148, "surface": "ASP", "closed": false },
+        { "ident": "33", "heading": 308, "headingRef": "TRUE", "lengthFt": 10499, "widthFt": 148, "surface": "ASP", "closed": false }
+      ]
+    },
+    {
+      "icao": "SBGR",
+      "iata": "GRU",
+      "name": "São Paulo/Guarulhos–Governador André Franco Montoro International Airport",
+      "city": "São Paulo",
+      "country": "BR",
+      "keywords": "Cumbica",
+      "lat": -23.4356,
+      "lon": -46.4731,
+      "elevationFt": 2461,
+      "type": "large_airport",
+      "scheduledService": true,
+      "runways": [
+        { "ident": "09L", "heading": 93, "headingRef": "TRUE", "lengthFt": 12140, "widthFt": 197, "surface": "ASP", "closed": false },
+        { "ident": "27R", "heading": 273, "headingRef": "TRUE", "lengthFt": 12140, "widthFt": 197, "surface": "ASP", "closed": false }
+      ]
+    },
+    {
+      "icao": "QTST",
+      "name": "Santos Norte Airport (fixture)",
+      "city": "Santos",
+      "country": "BR",
+      "lat": -23.9,
+      "lon": -46.3,
+      "type": "small_airport",
+      "scheduledService": false,
+      "runways": []
+    },
+    {
+      "icao": "QTS2",
+      "name": "Santos Sul Airport (fixture)",
+      "city": "Santos",
+      "country": "BR",
+      "lat": -23.95,
+      "lon": -46.35,
+      "type": "small_airport",
+      "scheduledService": false,
+      "runways": []
+    },
+    {
+      "icao": "QIN1",
+      "name": "Central International Airport (fixture)",
+      "city": "Testville",
+      "country": "BR",
+      "lat": -15.0,
+      "lon": -50.0,
+      "type": "small_airport",
+      "scheduledService": false,
+      "runways": []
+    },
+    {
+      "icao": "QIN2",
+      "name": "Norte International Airport (fixture)",
+      "city": "Testville",
+      "country": "BR",
+      "lat": -15.5,
+      "lon": -50.5,
+      "type": "small_airport",
+      "scheduledService": false,
+      "runways": []
+    }
+  ]
+}

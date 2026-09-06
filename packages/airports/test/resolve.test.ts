@@ -1,21 +1,28 @@
-/** SDD-08 — resolver de aeroportos, contra o índice real gerado por scripts/build-airport-index.ts. */
+/**
+ * SDD-08 — resolver de aeroportos. `resolveAirport`/`runwaysOf` rodam contra
+ * `fixtures/airports/test-index.json` (RNF-TST-1: sem rede, sem depender do índice real de
+ * ~30 mil aeroportos gerado por scripts/build-airport-index.ts, que é gitignorado e não existe
+ * num clone novo nem no CI). SBKP/SBGR na fixture usam os mesmos fatos reais (nome, município,
+ * pistas) que o resto da suíte já assume — só o volume é reduzido.
+ */
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { loadIndex } from '../src/index-data.ts';
+import { afterAll, describe, expect, it } from 'vitest';
+import { loadIndex, setIndexPath } from '../src/index-data.ts';
 import { isAmbiguous, resolveAirport } from '../src/resolve.ts';
 import { runwaysOf } from '../src/runways.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../../..');
-// data/*.index.json é gitignorado (gerado por scripts/build-airport-index.ts, que baixa da rede
-// — RNF-TST-1 proíbe isso em teste). Sem o arquivo, pula em vez de falhar: é o caso de um clone
-// novo ou do CI, não um bug. `npm run build-airport-index` antes do teste exercita de verdade.
-const INDEX_EXISTS = existsSync(path.join(REPO_ROOT, 'data', 'airports.index.json'));
+const FIXTURE_INDEX_PATH = path.join(REPO_ROOT, 'fixtures', 'airports', 'test-index.json');
+const REAL_INDEX_PATH = path.join(REPO_ROOT, 'data', 'airports.index.json');
+const REAL_INDEX_EXISTS = existsSync(REAL_INDEX_PATH);
 
-describe.skipIf(!INDEX_EXISTS)('SDD-08 — resolveAirport', () => {
+setIndexPath(FIXTURE_INDEX_PATH);
+
+describe('SDD-08 — resolveAirport', () => {
   it('CA-APT-1 / RF-APT-5: "SBKP" resolve por ICAO exato com confiança 1.00', () => {
     const results = resolveAirport('SBKP');
     expect(results).toHaveLength(1);
@@ -82,13 +89,13 @@ describe.skipIf(!INDEX_EXISTS)('SDD-08 — resolveAirport', () => {
   });
 
   it('opts.country filtra a busca por país', () => {
-    const onlyBrazil = resolveAirport('Santos Dumont', { country: 'BR' });
+    const onlyBrazil = resolveAirport('Santos', { country: 'BR' });
     for (const r of onlyBrazil) expect(r.country).toBe('BR');
     expect(onlyBrazil.length).toBeGreaterThan(0);
   });
 
   it('opts.limit corta o número de resultados', () => {
-    const results = resolveAirport('Aeroporto', { limit: 3 });
+    const results = resolveAirport('International', { limit: 3 });
     expect(results.length).toBeLessThanOrEqual(3);
   });
 
@@ -120,12 +127,26 @@ describe.skipIf(!INDEX_EXISTS)('SDD-08 — resolveAirport', () => {
   });
 });
 
-describe.skipIf(!INDEX_EXISTS)('SDD-08 — geração do índice', () => {
+describe('SDD-08 — loadIndex (RF-IPC-14)', () => {
+  it('RF-IPC-14: carregado de forma preguiçosa e cacheado — a segunda chamada não relê o arquivo', () => {
+    const first = loadIndex();
+    const second = loadIndex();
+    expect(second).toBe(first); // mesma referência: RF-APT-1 arquivo não é reaberto por chamada
+  });
+});
+
+// RNF-APT-1 e o teto de RF-APT-2 (2000 registros) só fazem sentido contra o índice real de
+// ~30 mil aeroportos — pula sem falhar quando ele não existe (clone novo, CI), mesmo motivo de
+// sempre: gitignorado, gerado a partir da rede (RNF-TST-1). `describe.skipIf` (não `it.skipIf`)
+// de propósito: scripts/check-traceability.ts só reconhece `it(`/`describe(` puros no regex que
+// procura o ID citado no título — `it.skipIf(...)(` não bate.
+describe.skipIf(!REAL_INDEX_EXISTS)('SDD-08 — geração do índice', () => {
   it('RF-APT-1: o script que gera o índice existe', () => {
     expect(existsSync(path.join(REPO_ROOT, 'scripts', 'build-airport-index.ts'))).toBe(true);
   });
 
   it('RNF-APT-1: o índice declara data de geração e origem', () => {
+    setIndexPath(REAL_INDEX_PATH);
     const index = loadIndex();
     expect(index.generatedAt.length).toBeGreaterThan(0);
     expect(index.source.airports).toContain('ourairports-data');
@@ -133,15 +154,18 @@ describe.skipIf(!INDEX_EXISTS)('SDD-08 — geração do índice', () => {
   });
 
   it('RF-APT-2: só entram large/medium/small com ICAO de 4 caracteres alfanuméricos', () => {
+    setIndexPath(REAL_INDEX_PATH);
     const index = loadIndex();
     for (const a of index.airports.slice(0, 2000)) {
       expect(['large_airport', 'medium_airport', 'small_airport']).toContain(a.type);
       expect(a.icao).toMatch(/^[A-Z0-9]{4}$/);
     }
   });
+
+  afterAll(() => setIndexPath(FIXTURE_INDEX_PATH));
 });
 
-describe.skipIf(!INDEX_EXISTS)('SDD-08 — runwaysOf', () => {
+describe('SDD-08 — runwaysOf', () => {
   it('CA-APT-5: SBKP tem pista 15 (128°) e 33 (308°), ambas headingRef TRUE', () => {
     const runways = runwaysOf('SBKP');
     expect(runways).toContainEqual(

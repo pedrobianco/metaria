@@ -17,6 +17,8 @@
     "fetch-corpus": "node scripts/fetch-corpus.ts",
     "build-airport-index": "node scripts/build-airport-index.ts",
     "check-traceability": "node scripts/check-traceability.ts",
+    "check-package-size": "node scripts/check-package-size.ts",
+    "build-release-notes": "node scripts/build-release-notes.ts",
     "dev:electron": "electron packages/desktop/src/main/index.ts",
     "build:desktop": "tsc -p tsconfig.build.json && node scripts/prepare-package-json.ts",
     "build": "npm run build:desktop && npm run build -w @metar/web",
