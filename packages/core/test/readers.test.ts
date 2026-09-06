@@ -70,7 +70,7 @@ describe('SDD-04 §Cabeçalho', () => {
       .toBe(true);
   });
 
-  it('caso 50: informe truncado não lança e não inventa hora', () => {
+  it('RF-MOD-7 / caso 50: informe truncado não lança e não inventa hora', () => {
     const o = parse('METAR SBKP 0402');
     expect(o.station?.icao).toBe('SBKP');
     expect(o.observedAt).toBeUndefined();
@@ -162,7 +162,7 @@ describe('SDD-04 §Visibilidade', () => {
     expect(v).toMatchObject({ value: 10, unit: 'SM' });
   });
 
-  it('CA-RDR-3: `1 1/2SM` consome dois tokens', () => {
+  it('CA-RDR-3 / RF-ENG-1: `1 1/2SM` consome dois tokens', () => {
     const o = parse('METAR KJFK 040151Z 21006KT 1 1/2SM BR FEW005 26/22 A2991');
     expect(o.visibility).toMatchObject({ value: 1.5, unit: 'SM' });
     expect(o.diagnostics.unrecognized).toHaveLength(0);
@@ -310,6 +310,14 @@ describe('SDD-04 §Nuvens', () => {
     expect(parse(`${HEAD} 10006KT 0200 FG VV/// 20/14 Q1016`).verticalVisibilityFt).toEqual(UNKNOWN);
   });
 
+  it('RF-RDR-27: no máximo 6 grupos de nuvem', () => {
+    const o = parse(
+      `${HEAD} 10006KT 9999 FEW010 FEW011 FEW012 FEW013 FEW014 FEW015 FEW016 20/14 Q1016`,
+    );
+    expect(o.clouds).toHaveLength(6);
+    expect(o.diagnostics.unrecognized.map((u) => u.token)).toContain('FEW016');
+  });
+
   it('RF-RDR-26: NSC, NCD, SKC e CLR', () => {
     for (const code of ['NSC', 'NCD', 'SKC', 'CLR'] as const) {
       const o = parse(`${HEAD} 10006KT 9999 ${code} 20/14 Q1016`);
@@ -416,14 +424,14 @@ describe('SDD-04 §Tendência', () => {
     expect(o.trends[0]?.noSignificantWeather).toBe(true);
   });
 
-  it('RF-MOD-5: mais de um grupo de tendência', () => {
+  it('RF-MOD-5 / RF-ENG-11: mais de um grupo de tendência', () => {
     const o = parse(`${HEAD} 10006KT CAVOK 20/14 Q1016 BECMG FM1030 SCT020 TEMPO 3000 SHRA`);
     expect(o.trends.map((t) => t.kind)).toEqual(['BECMG', 'TEMPO']);
   });
 });
 
 describe('SDD-04 §Remarks', () => {
-  it('RF-RDR-37: RMK dos EUA é preservado sem interpretação', () => {
+  it('RF-RDR-37 / RF-MOD-6 / RF-ENG-10: RMK dos EUA é preservado sem interpretação', () => {
     const o = parse(
       'METAR KJFK 040151Z 21006KT 10SM FEW045 SCT150 BKN250 26/22 A2991 RMK AO2 SLP128 T02560222 $',
     );

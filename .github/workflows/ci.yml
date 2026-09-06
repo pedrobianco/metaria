@@ -38,3 +38,15 @@ jobs:
       # RF-CI-3 — testes e limiares de cobertura do SDD-12
       - name: Testes e cobertura
         run: npm run coverage
+
+      # RF-TST-3 — RF-*/RNF-* sem teste que nomeie o ID reprova o build
+      - name: Verificar rastreabilidade
+        run: npm run check-traceability
+
+      # RF-TST-4 — relatório de rastreabilidade publicado como artefato
+      - name: Publicar relatório de rastreabilidade
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traceability-report
+          path: reports/traceability.json

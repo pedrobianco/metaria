@@ -3,20 +3,20 @@ import { normalizeRaw } from '../src/normalize.ts';
 import { tokenize } from '../src/tokenizer.ts';
 
 describe('SDD-02 — normalização', () => {
-  it('CA-NRM-1: remove cabeçalho WMO e terminador "="', () => {
+  it('CA-NRM-1 / RF-NRM-2 / RF-NRM-3: remove cabeçalho WMO e terminador "="', () => {
     const raw = 'SAXX SBKP 040200\r\nMETAR SBKP 040200Z 10006KT CAVOK 20/14 Q1016=';
     const { text } = normalizeRaw(raw);
     expect(text.startsWith('METAR')).toBe(true);
     expect(text.endsWith('Q1016')).toBe(true);
   });
 
-  it('CA-NRM-2: entrada vazia ou só espaços não lança', () => {
+  it('CA-NRM-2 / RF-NRM-7: entrada vazia ou só espaços não lança', () => {
     expect(normalizeRaw('').text).toBe('');
     expect(normalizeRaw('   ').text).toBe('');
     expect(normalizeRaw('\r\n\t').text).toBe('');
   });
 
-  it('RF-NRM-1: preserva o original byte a byte', () => {
+  it('RF-NRM-1 / RNF-GEN-5: preserva o original byte a byte', () => {
     const raw = '  metar sbkp 040200z  ';
     expect(normalizeRaw(raw).original).toBe(raw);
   });
@@ -42,7 +42,7 @@ describe('SDD-02 — tokenizer', () => {
     expect(tokens.map((t) => t.index)).toEqual([0, 1, 2]);
   });
 
-  it('CA-TOK-2: os deslocamentos recortam exatamente o valor', () => {
+  it('CA-TOK-2 / RF-TOK-2: os deslocamentos recortam exatamente o valor', () => {
     const text = normalizeRaw('METAR SBKP 040200Z 10006KT CAVOK').text;
     for (const token of tokenize(text)) {
       expect(text.slice(token.start, token.end)).toBe(token.value);

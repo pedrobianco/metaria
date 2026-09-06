@@ -11,7 +11,7 @@ const parse = (raw: string) => parseMetar(raw, { now: NOW });
 const HEAD = 'METAR SBKP 040200Z';
 
 describe('SDD-01 — helpers do modelo (RF-MOD-2)', () => {
-  it('distingue presente, ausente e desconhecido', () => {
+  it('RF-MOD-1 / RNF-GEN-3: distingue presente, ausente e desconhecido', () => {
     expect(isPresent(5)).toBe(true);
     expect(isPresent(undefined)).toBe(false);
     expect(isPresent(UNKNOWN)).toBe(false);

@@ -15,7 +15,7 @@ const RUNS = 1500;
 const metarish = fc.stringMatching(/^[A-Z0-9/+\-* ]{0,80}$/);
 
 describe('SDD-12 — invariantes do parser', () => {
-  it('CA-TST-1: nunca lança em LENIENT, para qualquer string', () => {
+  it('CA-TST-1 / RNF-GEN-2: nunca lança em LENIENT, para qualquer string', () => {
     fc.assert(
       fc.property(fc.string(), (s) => {
         expect(() => parse(s)).not.toThrow();
@@ -66,7 +66,7 @@ describe('SDD-12 — invariantes do parser', () => {
     );
   });
 
-  it('CA-MOD-1: sobrevive ao ciclo JSON sem perda estrutural', () => {
+  it('CA-MOD-1 / RNF-MOD-1: sobrevive ao ciclo JSON sem perda estrutural', () => {
     fc.assert(
       fc.property(metarish, (s) => {
         const obs = parse(s);
@@ -76,7 +76,7 @@ describe('SDD-12 — invariantes do parser', () => {
     );
   });
 
-  it('CA-TST-7: pressure.asCoded reconstrói o grupo original', () => {
+  it('CA-TST-7 / RF-MOD-4: pressure.asCoded reconstrói o grupo original', () => {
     fc.assert(
       fc.property(
         fc.constantFrom('Q', 'A'),
@@ -91,7 +91,7 @@ describe('SDD-12 — invariantes do parser', () => {
     );
   });
 
-  it('CA-TST-5: p95 abaixo de 1 ms por informe', () => {
+  it('CA-TST-5 / RNF-ENG-1: p95 abaixo de 1 ms por informe', () => {
     const raw =
       'METAR UUEE 040230Z 24002MPS 220V280 9999 0400NW PRFG FEW001 11/10 Q1013 R24L/CLRD62 R24C/CLRD62 NOSIG RMK QBB050';
     const samples: number[] = [];

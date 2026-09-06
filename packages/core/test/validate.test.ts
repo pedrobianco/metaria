@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { parseMetar } from '../src/parse.ts';
+import { parseWeatherToken } from '../src/readers/weather.ts';
 import { hasPrecipitation } from '../src/validate.ts';
 
 const NOW = new Date('2026-09-04T03:00:00Z');
@@ -11,10 +12,22 @@ const codes = (raw: string) => parse(raw).diagnostics.warnings.map((w) => w.code
 const HEAD = 'METAR SBKP 040200Z';
 
 describe('SDD-05 — Tabela 4678', () => {
-  it('CA-VAL-1: FZSN viola o escopo de FZ mas o grupo continua parseado', () => {
+  it('CA-VAL-1 / RF-VAL-6 / RF-VAL-22: FZSN viola o escopo de FZ mas o grupo continua parseado', () => {
     const o = parse(`${HEAD} 10006KT 3000 FZSN M02/M05 Q1016`);
     expect(o.diagnostics.warnings.map((w) => w.code)).toContain('W4678_DESCRIPTOR_SCOPE');
     expect(o.weather[0]).toMatchObject({ descriptor: 'FZ', phenomena: ['SN'] });
+  });
+
+  it('RF-VAL-1: a gramática do leitor já impede mais de um descritor por grupo', () => {
+    // W4678_MULTI_DESCRIPTOR nunca dispara porque WeatherGroup só tem um
+    // campo `descriptor`, e o regex do leitor só casa um — um token com
+    // dois descritores colados (ex.: SH + FZ) não é um w'w' válido e cai
+    // em unrecognized, nunca vira um grupo com descritor duplo.
+    expect(parseWeatherToken('SHFZRA')).toBeUndefined();
+    expect(parseWeatherToken('MIBCFG')).toBeUndefined();
+    const o = parse(`${HEAD} 10006KT 3000 SHFZRA 20/14 Q1016`);
+    expect(o.weather).toHaveLength(0);
+    expect(o.diagnostics.unrecognized.map((u) => u.token)).toContain('SHFZRA');
   });
 
   it('RF-VAL-2: MI, BC e PR exigem FG', () => {
@@ -71,11 +84,21 @@ describe('SDD-05 — coerência entre grupos', () => {
     expect(codes(`${HEAD} 10006KT 9999 R15/0800N 20/14 Q1016`)).toContain('W_RVR_CONTEXT');
   });
 
-  it('CA-VAL-2: CAVOK com nuvens é contradição, e ambos ficam no modelo', () => {
+  it('CA-VAL-2 / RF-VAL-13 / RNF-VAL-1: CAVOK com nuvens é contradição, e ambos ficam no modelo', () => {
     const o = parse(`${HEAD} 10006KT CAVOK BKN020 20/14 Q1016`);
     expect(o.diagnostics.warnings.map((w) => w.code)).toContain('W_CAVOK_CONFLICT');
     expect(o.cavok).toBe(true);
     expect(o.clouds).toHaveLength(1);
+  });
+
+  it('RF-VAL-13: CAVOK também contradiz tempo presente e RVR, e nenhum dos dois é descartado', () => {
+    const weather = parse(`${HEAD} 10006KT CAVOK -RA 20/14 Q1016`);
+    expect(weather.diagnostics.warnings.map((w) => w.code)).toContain('W_CAVOK_CONFLICT');
+    expect(weather.weather).toHaveLength(1);
+
+    const rvr = parse(`${HEAD} 10006KT CAVOK R15/0800 20/14 Q1016`);
+    expect(rvr.diagnostics.warnings.map((w) => w.code)).toContain('W_CAVOK_CONFLICT');
+    expect(rvr.rvr).toHaveLength(1);
   });
 
   it('RF-VAL-14: orvalho acima da temperatura', () => {

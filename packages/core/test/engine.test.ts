@@ -3,7 +3,7 @@ import { runReaders } from '../src/engine.ts';
 import { normalizeRaw } from '../src/normalize.ts';
 import { MetarParseError, parseMetar } from '../src/parse.ts';
 import { CANONICAL_READERS } from '../src/readers/index.ts';
-import { emptyDiagnostics, emptyObservation, type ParseContext } from '../src/reader.ts';
+import { emptyDiagnostics, emptyObservation, type GroupReader, type ParseContext } from '../src/reader.ts';
 import { TokenCursor, tokenize } from '../src/tokenizer.ts';
 
 const NOW = new Date('2026-09-04T03:00:00Z');
@@ -19,7 +19,7 @@ const SAMPLES = [
 ];
 
 describe('SDD-03 — motor de leitores', () => {
-  it('CA-ENG-1: grupo desconhecido no meio não altera o resto do informe', () => {
+  it('CA-ENG-1 / RF-ENG-5: grupo desconhecido no meio não altera o resto do informe', () => {
     const clean = parseMetar(BASE, { now: NOW });
     const dirty = parseMetar('METAR SBKP 040200Z 10006KT ZZZZ99 CAVOK 20/14 Q1016', { now: NOW });
 
@@ -30,7 +30,7 @@ describe('SDD-03 — motor de leitores', () => {
     expect(dirty.cavok).toBe(true);
   });
 
-  it('CA-ENG-2: o cursor sempre chega ao fim — nenhum token some', () => {
+  it('CA-ENG-2 / RF-ENG-2: o cursor sempre chega ao fim — nenhum token some', () => {
     for (const raw of SAMPLES) {
       const tokens = tokenize(normalizeRaw(raw).text);
       const cursor = new TokenCursor(tokens);
@@ -50,7 +50,7 @@ describe('SDD-03 — motor de leitores', () => {
     }
   });
 
-  it('CA-ENG-3: entradas aleatórias não lançam nem travam', () => {
+  it('CA-ENG-3 / RF-ENG-7: entradas aleatórias não lançam nem travam', () => {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+- ';
     for (let i = 0; i < 2000; i += 1) {
       let s = '';
@@ -79,12 +79,43 @@ describe('SDD-03 — motor de leitores', () => {
     }
   });
 
-  it('RF-ENG-4: leitor repetível respeita o máximo de ocorrências', () => {
+  it('RF-ENG-4 / RF-RDR-16: leitor repetível respeita o máximo de ocorrências', () => {
     // ICA 3.2.7.2 — no máximo 4 grupos de RVR
     const raw =
       'METAR SBKP 040200Z 10006KT 0500 R15/0400 R33/0450 R15L/0500 R15R/0550 R33L/0600 20/14 Q1016';
     const obs = parseMetar(raw, { now: NOW });
     expect(obs.rvr).toHaveLength(4);
     expect(obs.diagnostics.unrecognized.map((u) => u.token)).toContain('R33L/0600');
+  });
+
+  it('RF-ENG-3: índice monotônico — um "9999" espúrio depois da visibilidade não vira uma segunda visibilidade', () => {
+    // O leitor de visibilidade não é repetível e o índice já avançou por ele;
+    // um token igual mais adiante não pode retroceder e casar de novo.
+    const obs = parseMetar('METAR SBKP 040200Z 10006KT 9999 20/14 Q1016 9999', { now: NOW });
+    expect(obs.visibility).toMatchObject({ value: 10000, source: 'PARSED' });
+    expect(obs.diagnostics.unrecognized.map((u) => u.token)).toContain('9999');
+  });
+
+  it('RF-ENG-6: trava de segurança avança o cursor mesmo se um leitor não consumir nada', () => {
+    const brokenReader: GroupReader = {
+      id: 'broken',
+      repeatable: false,
+      matches: () => true,
+      read: () => {
+        // não consome nenhum token — é exatamente o caso que a trava cobre
+      },
+    };
+    const cursor = new TokenCursor(tokenize(normalizeRaw('METAR SBKP').text));
+    const ctx: ParseContext = {
+      mode: 'LENIENT',
+      now: NOW,
+      obs: emptyObservation(),
+      diagnostics: emptyDiagnostics(),
+    };
+
+    runReaders([brokenReader], cursor, ctx);
+
+    expect(cursor.hasMore()).toBe(false);
+    expect(cursor.index).toBe(2);
   });
 });
