@@ -46,7 +46,7 @@ export interface ReportMeta {
 }
 
 export interface Settings {
-  language: 'pt-BR' | 'en-US';
+  language: 'en' | 'es' | 'pt-PT' | 'pt-BR';
   theme: 'system' | 'light' | 'dark';
   redemetApiKey?: string;
   /** RF-HL-10 */

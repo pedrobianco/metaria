@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import type { GetReportResult, WeatherViewModel } from '@metar/desktop/shared';
-import { strings as t } from '../strings.ts';
+import type { Strings } from '../i18n/index.ts';
 
 interface Props {
+  t: Strings;
   vm: WeatherViewModel;
   meta: GetReportResult['meta'];
   onRefresh: () => void;
 }
 
-export default function Header({ vm, meta, onRefresh }: Props) {
+export default function Header({ t, vm, meta, onRefresh }: Props) {
   const [copied, setCopied] = useState(false);
 
   function copyRaw() {

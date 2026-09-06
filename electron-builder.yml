@@ -23,6 +23,7 @@ directories:
 #      de fora do node_modules e por isso não precisa disso.
 files:
   - packages-out/desktop/src/**
+  - packages/desktop/src/preload/index.cjs
   - packages/web/dist/**
   - package.json
   - "!**/*.test.ts"

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AppStatus } from '@metar/desktop/shared';
-import { strings as t } from '../strings.ts';
+import type { Strings } from '../i18n/index.ts';
 
-export default function AboutPanel({ onClose }: { onClose: () => void }) {
+export default function AboutPanel({ t, onClose }: { t: Strings; onClose: () => void }) {
   const [status, setStatus] = useState<AppStatus | undefined>(undefined);
 
   useEffect(() => {
@@ -25,6 +25,7 @@ export default function AboutPanel({ onClose }: { onClose: () => void }) {
         )}
         <p>{t.aboutAttribution}: NOAA/AWC, DECEA/REDEMET, OurAirports</p>
         <p className="muted">{t.aboutScope}</p>
+        <p className="muted about-developer">{t.aboutDeveloper}</p>
         <div className="modal-actions">
           <button onClick={onClose}>{t.close}</button>
         </div>

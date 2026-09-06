@@ -3,8 +3,9 @@
  * roda só dentro do binário do Electron (`require('electron')` fora dele não devolve a API).
  */
 
+import { setIndexPath } from '@metar/airports';
 import { createAwcProvider, createGateway, createL2Cache, createRedemetProvider, createTgftpProvider } from '@metar/gateway';
-import { app, BrowserWindow, ipcMain, screen, session, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, screen, session, shell } from 'electron';
 import path from 'node:path';
 import { IPC_CHANNELS, IpcError, type IpcErrorPayload } from '../shared/ipc.ts';
 import { createServices } from './services.ts';
@@ -13,10 +14,6 @@ import { createWindowStateStore, fitsAnyDisplay, type Display } from './window-s
 
 const isDev = process.env.NODE_ENV === 'development';
 const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
-// Em dev este arquivo roda como .ts (apaga-tipos nativo do Node); empacotado, como .js compilado
-// (node_modules não aceita apagar tipos — ver electron-builder.yml). O preload é irmão de main/
-// em ambos os casos, só a extensão muda.
-const SELF_EXTENSION = import.meta.url.endsWith('.ts') ? '.ts' : '.js';
 const ALLOWED_EXTERNAL_HOSTS = new Set(['github.com', 'aviationweather.gov', 'decea.mil.br', 'ourairports.com']);
 
 const userDataDir = app.getPath('userData');
@@ -85,7 +82,8 @@ async function createMainWindow(): Promise<BrowserWindow> {
     height: state.height,
     show: false,
     webPreferences: {
-      preload: path.join(import.meta.dirname, `../preload/index${SELF_EXTENSION}`),
+      // .cjs escrito à mão, sempre no mesmo lugar a partir da raiz do app — ver preload/index.cjs.
+      preload: path.join(app.getAppPath(), 'packages/desktop/src/preload/index.cjs'),
       contextIsolation: true, // RNF-IPC-1
       nodeIntegration: false, // RNF-IPC-2
       sandbox: true, // RNF-IPC-3
@@ -151,6 +149,16 @@ if (!gotLock) {
   });
 
   void app.whenReady().then(async () => {
+    // Sem menu nativo (o padrão do Electron vem em inglês, com itens irrelevantes pro app) —
+    // busca, configurações e sobre já têm botão próprio na interface.
+    Menu.setApplicationMenu(null);
+
+    // RF-APT-1 / RF-PKG-5 — empacotado, o índice vai como extraResource (electron-builder.yml),
+    // fora do .asar; em dev, @metar/airports acha sozinho (packages/airports está perto do repo).
+    if (app.isPackaged) {
+      setIndexPath(path.join(process.resourcesPath, 'data', 'airports.index.json'));
+    }
+
     // RNF-IPC-4 — CSP restritiva; sem unsafe-eval; sem CDN.
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       callback({

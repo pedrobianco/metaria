@@ -8,9 +8,9 @@ import DecodedTokens from './components/DecodedTokens.tsx';
 import SearchBar from './components/SearchBar.tsx';
 import SettingsPanel from './components/SettingsPanel.tsx';
 import AboutPanel from './components/AboutPanel.tsx';
-import { strings as t } from './strings.ts';
+import { DEFAULT_LOCALE, stringsFor, type Strings } from './i18n/index.ts';
 
-function errorMessage(code: IpcErrorCode): string {
+function errorMessage(t: Strings, code: IpcErrorCode): string {
   switch (code) {
     case 'INVALID_ICAO':
       return t.airportNotFound;
@@ -35,10 +35,11 @@ export default function App() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [online, setOnline] = useState(true);
-  const [settings, setSettingsState] = useState<Settings>({ language: 'pt-BR', theme: 'system', crosswindHighlightKt: 15 });
+  const [settings, setSettingsState] = useState<Settings>({ language: DEFAULT_LOCALE, theme: 'system', crosswindHighlightKt: 15 });
   const [showSettings, setShowSettings] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const t = stringsFor(settings.language);
 
   useEffect(() => {
     window.metar.getSettings().then(setSettingsState).catch(() => undefined);
@@ -60,10 +61,10 @@ export default function App() {
         setSelectedRunway(r.viewModel.runway?.selected);
       })
       .catch((err: { code?: IpcErrorCode; message?: string }) => {
-        setError(err.code !== undefined ? errorMessage(err.code) : (err.message ?? 'Erro inesperado.'));
+        setError(err.code !== undefined ? errorMessage(t, err.code) : (err.message ?? 'Erro inesperado.'));
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (query.trim() === '') {
@@ -166,11 +167,11 @@ export default function App() {
 
       {vm !== undefined && report !== undefined && (
         <>
-          <Header vm={vm} meta={report.meta} onRefresh={() => icao !== undefined && loadReport(icao, selectedRunway)} />
+          <Header t={t} vm={vm} meta={report.meta} onRefresh={() => icao !== undefined && loadReport(icao, selectedRunway)} />
           <Highlights highlights={vm.highlights} />
           <Blocks blocks={vm.blocks} />
-          {vm.runway !== null && <RunwayPanel panel={vm.runway} selected={selectedRunway ?? vm.runway.selected} onSelect={selectRunway} />}
-          <DecodedTokens decoded={vm.decoded} />
+          {vm.runway !== null && <RunwayPanel t={t} panel={vm.runway} selected={selectedRunway ?? vm.runway.selected} onSelect={selectRunway} />}
+          <DecodedTokens t={t} decoded={vm.decoded} />
           <footer className="footer">
             <p className="muted">{vm.attribution.join(' · ')}</p>
             <p className="muted disclaimer">{vm.disclaimer}</p>
@@ -180,6 +181,7 @@ export default function App() {
 
       {showSettings && (
         <SettingsPanel
+          t={t}
           settings={settings}
           onSave={(patch) => {
             window.metar.setSettings(patch).then(setSettingsState).catch(() => undefined);
@@ -188,7 +190,7 @@ export default function App() {
           onClose={() => setShowSettings(false)}
         />
       )}
-      {showAbout && <AboutPanel onClose={() => setShowAbout(false)} />}
+      {showAbout && <AboutPanel t={t} onClose={() => setShowAbout(false)} />}
     </div>
   );
 }

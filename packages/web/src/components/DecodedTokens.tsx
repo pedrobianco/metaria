@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { DecodedToken } from '@metar/desktop/shared';
-import { strings as t } from '../strings.ts';
+import type { Strings } from '../i18n/index.ts';
 
 const VISIBLE_COUNT = 6;
 
-export default function DecodedTokens({ decoded }: { decoded: DecodedToken[] }) {
+export default function DecodedTokens({ t, decoded }: { t: Strings; decoded: DecodedToken[] }) {
   const [expanded, setExpanded] = useState(false);
   if (decoded.length === 0) return null;
   const visible = expanded ? decoded : decoded.slice(0, VISIBLE_COUNT);

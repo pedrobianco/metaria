@@ -76,13 +76,31 @@ function addToBucket<T>(map: Map<string, T[]>, key: string, value: T): void {
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const INDEX_PATH = path.resolve(__dirname, '../../../data/airports.index.json');
+
+/**
+ * Em dev, este arquivo vive em packages/airports/src — três níveis acima é a raiz do repo.
+ * Empacotado, vive em node_modules/@metar/airports/src, e o índice não está nem perto dali: vai
+ * como extraResource (electron-builder.yml), fora do .asar. `process.resourcesPath` sempre existe
+ * dentro do Electron (dev ou empacotado) mas em dev aponta pros recursos do PRÓPRIO Electron, não
+ * do app — por isso quem sabe a diferença (`app.isPackaged`) é o `desktop`, não este pacote puro;
+ * ele empurra o caminho certo por `setIndexPath` antes da primeira busca.
+ */
+let indexPathOverride: string | undefined;
+
+export function setIndexPath(absolutePath: string): void {
+  indexPathOverride = absolutePath;
+  cached = undefined;
+}
+
+function resolveIndexPath(): string {
+  return indexPathOverride ?? path.resolve(__dirname, '../../../data/airports.index.json');
+}
 
 let cached: AirportIndex | undefined;
 
 export function loadIndex(): AirportIndex {
   if (cached === undefined) {
-    const raw = JSON.parse(readFileSync(INDEX_PATH, 'utf8')) as {
+    const raw = JSON.parse(readFileSync(resolveIndexPath(), 'utf8')) as {
       generatedAt: string;
       source: { airports: string; runways: string };
       airports: RawAirportRecord[];

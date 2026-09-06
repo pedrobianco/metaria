@@ -1,13 +1,14 @@
 import type { RunwayPanel as RunwayPanelModel } from '@metar/desktop/shared';
-import { strings as t } from '../strings.ts';
+import type { Strings } from '../i18n/index.ts';
 
 interface Props {
+  t: Strings;
   panel: RunwayPanelModel;
   selected: string;
   onSelect: (ident: string) => void;
 }
 
-export default function RunwayPanel({ panel, selected, onSelect }: Props) {
+export default function RunwayPanel({ t, panel, selected, onSelect }: Props) {
   const active = panel.components.find((c) => c.ident === selected) ?? panel.components[0];
   if (active === undefined) return null;
 
@@ -26,14 +27,16 @@ export default function RunwayPanel({ panel, selected, onSelect }: Props) {
       </div>
 
       {active.indeterminateVrb ? (
-        <p>Vento variável — pior caso: {t.crosswind} {active.crosswindKt} kt</p>
+        <p>
+          {t.vrbWorstCase}: {t.crosswind} {active.crosswindKt} kt
+        </p>
       ) : (
         <>
           <p>
             {active.headwindLabel === 'proa' ? t.headwind : t.tailwind} {active.headwindKt} kt
           </p>
           <p>
-            {t.crosswind} {active.crosswindKt} kt {active.crosswindSide === 'esquerda' ? `pela ${t.left}` : `pela ${t.right}`}
+            {t.crosswind} {t.crosswindSideOf(active.crosswindKt, active.crosswindSide === 'esquerda' ? t.left : t.right)}
           </p>
         </>
       )}

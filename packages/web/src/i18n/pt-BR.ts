@@ -1,9 +1,4 @@
-/**
- * RNF-UI-1 — nenhuma string de interface embutida no componente. Só pt-BR por enquanto;
- * en-US (RNF-GEN-7 diz "disponível") fica para quando houver troca de idioma na tela de
- * Configurações — o mecanismo já busca daqui, é só completar a segunda tabela depois.
- */
-export const strings = {
+export const ptBR = {
   searchPlaceholder: 'ICAO, IATA, cidade ou nome do aeroporto',
   searchLabel: 'Buscar aeroporto',
   settings: 'Configurações',
@@ -45,6 +40,12 @@ export const strings = {
   aboutVersion: 'Versão',
   aboutIndexDate: 'Índice de aeroportos gerado em',
   aboutAttribution: 'Atribuições',
-  aboutScope: 'O Metaria consulta e apresenta o METAR de forma descritiva. Não calcula desempenho, não compara com limites de aeronave e não avalia aptidão operacional.',
+  aboutScope:
+    'O Metaria descreve as condições relatadas no METAR. Não calcula desempenho, não compara com limites de aeronave e não avalia aptidão operacional.',
+  aboutDeveloper: 'Desenvolvido por Pedro Bianco',
+  vrbWorstCase: 'Vento variável — pior caso',
+  crosswindSideOf: (kt: number, side: string) => `${kt} kt pela ${side}`,
   close: 'Fechar',
-} as const;
+};
+
+export type Strings = typeof ptBR;

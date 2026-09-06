@@ -339,6 +339,14 @@ select {
   background: var(--surface-2);
 }
 
+.about-developer {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  text-align: center;
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;
