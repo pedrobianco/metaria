@@ -48,8 +48,7 @@ win:
       arch: [x64]
     - target: portable
       arch: [x64]
-  # RF-PKG-7 — falta um build/icon.ico de verdade (16 a 256 px); sem ele o electron-builder usa
-  # o ícone padrão do Electron. Ver HANDOFF.md.
+  icon: build/icon.ico
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
