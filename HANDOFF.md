@@ -113,7 +113,16 @@ Também achei e corrigi **dois bugs no próprio `check-traceability.ts`** (não 
 
 **Limiar de cobertura recalibrado para bater com o SDD-12 de verdade.** O limiar global anterior (95/95/88/95 para tudo) era mais estrito do que a spec pede (SDD-12 só define *linhas*: core ≥95%, demais pacotes ≥80%) — e nunca teria fechado sozinho, porque quase todo o pacote `airports` e boa parte de `services.ts` rodavam só localmente (`describe.skipIf` no índice real gitignorado) e ficavam de fato descobertos no CI. Corrigido em duas frentes: (a) criei `fixtures/airports/test-index.json` (6 aeroportos fixos, SBKP/SBGR com os mesmos dados reais já usados no resto da suíte) para os testes de `resolve.ts`/`services.ts` pararem de depender do índice real de ~30 mil aeroportos; (b) `vitest.config.ts` agora usa limiares por *glob* — um por pacote, só de linhas, nos valores que o SDD-12 realmente pede — confirmando empiricamente que o Vitest 4 aplica isso corretamente (a nota antiga de incerteza não vale mais).
 
-**Causa raiz do CI vermelho (antes desta sessão):** três problemas empilhados, não um só — (1) `packages/gateway/test/cache.test.ts` comparava uma data fixa (`2026-09-06T03:00:00Z`) contra `Date.now()` com TTL de 6h: passava só nas primeiras horas depois de escrito, falha sozinho depois, sem relação com bug de produção; (2) o limiar de cobertura global (ver acima); (3) os 70 requisitos de rastreabilidade. Os três estão resolvidos.
+**Causa raiz do CI vermelho (antes desta sessão):** **quatro** problemas empilhados, não um só — cada correção revelava o próximo, porque o GitHub Actions para no primeiro passo que falha:
+
+1. `packages/gateway/test/cache.test.ts` comparava uma data fixa (`2026-09-06T03:00:00Z`) contra `Date.now()` com TTL de 6h: passava só nas primeiras horas depois de escrito, falha sozinho depois, sem relação com bug de produção.
+2. O limiar de cobertura global, mais estrito que o próprio SDD-12 (ver acima).
+3. Os 70 requisitos de rastreabilidade.
+4. **O CI rodava Node 20, que não executa `.ts`** — `ERR_UNKNOWN_FILE_EXTENSION` em `node scripts/check-traceability.ts`. Passava local porque a máquina de desenvolvimento tem Node 25. Estava latente desde que o SDD-15 foi escrito: o passo de rastreabilidade **nunca tinha chegado a rodar no CI**, sempre morria na cobertura antes. Valia igual pro `release.yml` (que roda `prepare-package-json.ts`, `check-package-size.ts` e `build-release-notes.ts`).
+
+Os quatro estão resolvidos. **Não baixe a versão do Node dos workflows:** o projeto inteiro depende do apaga-tipos nativo (scripts e `electron packages/desktop/src/main/index.ts` em dev), ligado por padrão só a partir do Node 23.6/22.18 e estável no 24. `RNF-CI-3` e dois testes em `meta.test.ts` amarram isso — a versão dos workflows não pode ficar abaixo do piso de `engines` no `package.json`.
+
+**Lição de método:** um gate verde não prova que o passo seguinte roda. Ao mexer em CI, valha-se de que cada passo só é exercitado quando todos os anteriores passam — os passos "novos" podem estar quebrados há meses sem ninguém ver.
 
 ---
 
