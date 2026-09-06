@@ -6,7 +6,7 @@
  * não há o que medir).
  */
 
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -102,6 +102,7 @@ function main(): void {
   console.log(`instalador: ${mb(sizes.installerBytes)} MB · portátil: ${mb(sizes.portableBytes)} MB · instalado: ${mb(sizes.unpackedBytes)} MB`);
 
   if (baseline === undefined) {
+    mkdirSync(path.dirname(BASELINE_PATH), { recursive: true }); // fixtures/packaging/ pode não existir ainda
     writeFileSync(BASELINE_PATH, `${JSON.stringify({ ...sizes, recordedAt: new Date().toISOString() }, null, 2)}\n`, 'utf8');
     console.log('baseline de tamanho gravada (primeira execução).');
   }

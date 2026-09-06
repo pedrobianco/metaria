@@ -49,8 +49,13 @@ win:
     - target: portable
       arch: [x64]
   icon: build/icon.ico
+# RF-PKG-1 / RF-PKG-2 — nomes exatos dos artefatos. O padrão do electron-builder usa espaços
+# ("Metaria Setup 0.1.0.exe"), o que não bate com a spec nem com os globs do release.yml.
 nsis:
+  artifactName: ${productName}-Setup-${version}.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false
   createDesktopShortcut: true
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}

@@ -48,8 +48,24 @@ describe('SDD-14 — electron-builder.yml', () => {
     expect(text).toMatch(/target:\s*portable/);
   });
 
-  it('RF-PKG-3: nenhuma configuração própria de diretório de dados para o portable — mesmo userData do instalado', () => {
-    expect(builderYml()).not.toMatch(/portable:\s*\n\s*(dirName|artifactName)/);
+  /**
+   * O padrão do electron-builder é "Metaria Setup 0.1.0.exe" / "Metaria 0.1.0.exe" — com espaços
+   * e sem o sufixo -portable. Não bate com a spec nem com os globs do release.yml, que anexariam
+   * zero artefatos à release. Só apareceu ao rodar build:win de verdade.
+   */
+  it('RF-PKG-1 / RF-PKG-2 / CA-PKG-1: os nomes dos artefatos são os da spec, não os padrões do electron-builder', () => {
+    const text = builderYml();
+    expect(text).toContain('artifactName: ${productName}-Setup-${version}.${ext}');
+    expect(text).toContain('artifactName: ${productName}-${version}-portable.${ext}');
+
+    // Os globs que publicam a release precisam casar com esses nomes.
+    const release = read('.github/workflows/release.yml');
+    expect(release).toContain('Metaria-Setup-*.exe');
+    expect(release).toContain('Metaria-*-portable.exe');
+  });
+
+  it('RF-PKG-3: o portable não redefine diretório de dados — mesmo userData do instalado', () => {
+    expect(builderYml()).not.toMatch(/\b(unpackDirName|dirName)\s*:/);
   });
 
   it('RF-PKG-4: dist/ (saída do electron-builder) é ignorado pelo git', () => {
