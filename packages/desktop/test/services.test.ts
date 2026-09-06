@@ -1,9 +1,16 @@
 /** SDD-10 — os 6 handlers (menos settings, testado à parte), com gateway mockado (RNF-TST-1). */
 
 import type { Gateway } from '@metar/gateway';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { IpcError, type Settings } from '../src/shared/ipc.ts';
 import { createServices } from '../src/main/services.ts';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+// Mesmo motivo de packages/airports/test/resolve.test.ts: precisa do índice real, gitignorado.
+const INDEX_EXISTS = existsSync(path.join(REPO_ROOT, 'data', 'airports.index.json'));
 
 const RAW = 'METAR SBKP 060300Z 15015G25KT 4000 -RA BKN012 OVC040 24/22 Q1013';
 const SETTINGS: Settings = { language: 'pt-BR', theme: 'system', crosswindHighlightKt: 15 };
@@ -22,7 +29,7 @@ function makeServices(gateway: Gateway, isOnline = async () => true) {
   });
 }
 
-describe('SDD-10 — services.searchAirports', () => {
+describe.skipIf(!INDEX_EXISTS)('SDD-10 — services.searchAirports', () => {
   it('resolve um aeroporto real conhecido (SBKP)', async () => {
     const services = makeServices(fakeGateway(async () => ({ report: { icao: 'SBKP', raw: RAW, receivedAtUtc: new Date().toISOString(), provider: 'awc', fromCache: false, ageMinutes: 0 }, offline: false })));
     const result = await services.searchAirports('SBKP');
@@ -30,7 +37,7 @@ describe('SDD-10 — services.searchAirports', () => {
   });
 });
 
-describe('SDD-10 — services.getReport', () => {
+describe.skipIf(!INDEX_EXISTS)('SDD-10 — services.getReport', () => {
   it('CA-IPC-3-like: monta o ViewModel a partir do METAR bruto do gateway', async () => {
     const services = makeServices(fakeGateway(async () => ({ report: { icao: 'SBKP', raw: RAW, receivedAtUtc: new Date().toISOString(), provider: 'awc', fromCache: false, ageMinutes: 0 }, offline: false })));
     const result = await services.getReport('SBKP');
