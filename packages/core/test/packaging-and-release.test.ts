@@ -299,6 +299,11 @@ describe('SDD-15 — RF-REL-11: corpo da release (changelog + checksums + SmartS
     expect(notes).toContain('abc123');
     expect(notes).toContain(SMARTSCREEN_NOTICE);
   });
+
+  it('os checksums saem numa cerca de código limpa, sem linha em branco sobrando', () => {
+    const notes = buildReleaseNotes({ changelog: CHANGELOG, version: '0.1.0', checksums: '  abc123  Metaria.exe\n' });
+    expect(notes).toContain('```\nabc123  Metaria.exe\n```');
+  });
 });
 
 describe('SDD-11 — RNF-UI-5: todos os assets são locais, nenhuma referência a CDN', () => {

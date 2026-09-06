@@ -13,3 +13,4 @@ fixtures/corpus/*.txt
 
 # Configuração pessoal do Claude Code (a de projeto, .claude/settings.json, é versionada)
 .claude/settings.local.json
+release-notes.md

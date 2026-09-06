@@ -33,9 +33,7 @@ export function buildReleaseNotes(opts: { changelog: string; version: string; ch
   const parts = [
     section.length > 0 ? section : `_Ver CHANGELOG.md para os detalhes da v${opts.version}._`,
     '## Checksums (SHA-256)',
-    '```',
-    opts.checksums.trim(),
-    '```',
+    ['```', opts.checksums.trim(), '```'].join('\n'), // uma parte só: sem linha em branco dentro da cerca
     SMARTSCREEN_NOTICE,
   ];
   return `${parts.join('\n\n')}\n`;
