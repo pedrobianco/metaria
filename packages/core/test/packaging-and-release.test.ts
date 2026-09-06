@@ -247,6 +247,17 @@ describe('SDD-15 — release.yml', () => {
     expect(text).toContain('SHA256SUMS.txt');
   });
 
+  /**
+   * Rodando numa tag, o electron-builder tenta publicar a release sozinho e falha pedindo
+   * GH_TOKEN — depois de já ter construído os dois .exe. Quem publica aqui é o
+   * softprops/action-gh-release (RF-REL-10/RF-REL-13), com o corpo montado por
+   * scripts/build-release-notes.ts; `build:win` só constrói.
+   */
+  it('RF-REL-10: build:win nunca publica sozinho — publicação é do action-gh-release', () => {
+    const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+    expect(pkg.scripts['build:win']).toContain('--publish never');
+  });
+
   it('RF-REL-12: pre-release quando a tag contém -rc/-beta/-alpha', () => {
     expect(releaseYml()).toMatch(/prerelease:.*-rc.*-beta.*-alpha/);
   });

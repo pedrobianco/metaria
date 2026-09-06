@@ -22,7 +22,7 @@
     "dev:electron": "electron packages/desktop/src/main/index.ts",
     "build:desktop": "tsc -p tsconfig.build.json && node scripts/prepare-package-json.ts",
     "build": "npm run build:desktop && npm run build -w @metar/web",
-    "build:win": "npm run build && electron-builder --win"
+    "build:win": "npm run build && electron-builder --win --publish never"
   },
   "engines": {
     "node": ">=24"

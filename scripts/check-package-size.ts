@@ -81,9 +81,14 @@ function dirSizeBytes(dir: string): number {
 }
 
 function findOne(pattern: RegExp): string {
-  const match = readdirSync(DIST_DIR).find((f) => pattern.test(f));
-  if (match === undefined) throw new Error(`nenhum arquivo em dist/ bate com ${pattern}`);
-  return path.join(DIST_DIR, match);
+  const matches = readdirSync(DIST_DIR).filter((f) => pattern.test(f));
+  if (matches.length === 0) throw new Error(`nenhum arquivo em dist/ bate com ${pattern}`);
+  // Medir o artefato errado em silêncio é pior que falhar: acontece quando sobra build antigo
+  // de outra versão no dist/ local (no CI o workspace é sempre limpo).
+  if (matches.length > 1) {
+    throw new Error(`mais de um arquivo em dist/ bate com ${pattern}: ${matches.join(', ')} — limpe o dist/ antes`);
+  }
+  return path.join(DIST_DIR, matches[0]!);
 }
 
 function measure(): PackageSizes {
