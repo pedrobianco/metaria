@@ -65,7 +65,8 @@ git push origin main --follow-tags
 Dispara em `push` de tag `v*`.
 
 - `RF-REL-7` Roda em `windows-latest` — o alvo é `.exe` (SDD-14).
-- `RF-REL-8` Ordem: confere tag × `package.json` → `npm ci` → `npm run typecheck` → `npm test` → `npm run build:win` → checksums → publica a Release.
+- `RF-REL-8` Ordem: confere tag × `package.json` → `npm ci` → `npm run typecheck` → `npm test` → **`npm run build-airport-index`** → `npm run build:win` → confere tamanho → checksums → notas → publica a Release.
+  > O índice de aeroportos (`data/airports.index.json`) é gitignorado e vai embarcado como `extraResources` (`RF-PKG-5`): num checkout limpo ele não existe, então o job **precisa** gerá-lo antes de empacotar, senão o `.exe` sai sem índice e não resolve aeroporto nenhum. Este é o único passo que acessa a rede fora do registro npm — `RNF-CI-1` restringe o workflow de qualidade (§1), não o de release, que por definição precisa da fonte do OurAirports para produzir o artefato.
 - `RF-REL-9` **A suíte roda de novo na release.** Uma tag não confia no CI do commit: o build que vai para o usuário é validado no mesmo job que o produz.
 - `RF-REL-10` Artefatos anexados (SDD-14):
   - `Metaria-Setup-<versão>.exe` (instalador NSIS)

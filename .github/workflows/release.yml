@@ -23,6 +23,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test # RF-REL-9 — a suíte roda de novo na release, não confia no CI do commit
+
+      # RF-PKG-5 — data/*.index.json é gitignorado; sem gerar aqui, o .exe sai sem o índice
+      # embarcado e não resolve aeroporto nenhum. Único passo que sai pra rede fora do npm.
+      - run: npm run build-airport-index
+
       - run: npm run build:win
 
       - name: Confere tamanho dos artefatos # RNF-PKG-2 / RNF-REL-2

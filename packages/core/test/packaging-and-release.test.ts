@@ -206,6 +206,24 @@ describe('SDD-15 — release.yml', () => {
     expect(releaseYml()).toContain('npm test');
   });
 
+  /**
+   * O índice é gitignorado (data/*.index.json) mas vai embarcado como extraResources. Sem gerar
+   * antes de empacotar, o .exe sai sem índice e não resolve aeroporto nenhum — falha que só
+   * apareceria com o app instalado na mão, nunca no build.
+   */
+  it('RF-PKG-5: o índice de aeroportos é gerado antes de empacotar, já que não está versionado', () => {
+    const text = releaseYml();
+    const generate = text.indexOf('build-airport-index');
+    const pack = text.indexOf('build:win');
+    expect(generate, 'release.yml gera o índice').toBeGreaterThanOrEqual(0);
+    expect(generate).toBeLessThan(pack);
+
+    // A premissa do teste: se um dia o índice passar a ser versionado, isto aqui deixa de fazer
+    // sentido e deve ser revisto junto.
+    expect(read('.gitignore')).toContain('data/*.index.json');
+    expect(read('electron-builder.yml')).toContain('data/airports.index.json');
+  });
+
   it('RF-REL-10: os três artefatos são anexados à release', () => {
     const text = releaseYml();
     expect(text).toContain('Metaria-Setup-*.exe');
