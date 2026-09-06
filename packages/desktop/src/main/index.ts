@@ -1,0 +1,175 @@
+/**
+ * SDD-10 — processo principal. Único arquivo do pacote que importa `electron` de verdade;
+ * roda só dentro do binário do Electron (`require('electron')` fora dele não devolve a API).
+ */
+
+import { createAwcProvider, createGateway, createL2Cache, createRedemetProvider, createTgftpProvider } from '@metar/gateway';
+import { app, BrowserWindow, ipcMain, screen, session, shell } from 'electron';
+import path from 'node:path';
+import { IPC_CHANNELS, IpcError, type IpcErrorPayload } from '../shared/ipc.ts';
+import { createServices } from './services.ts';
+import { createSettingsStore } from './settings.ts';
+import { createWindowStateStore, fitsAnyDisplay, type Display } from './window-state.ts';
+
+const isDev = process.env.NODE_ENV === 'development';
+const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
+// Em dev este arquivo roda como .ts (apaga-tipos nativo do Node); empacotado, como .js compilado
+// (node_modules não aceita apagar tipos — ver electron-builder.yml). O preload é irmão de main/
+// em ambos os casos, só a extensão muda.
+const SELF_EXTENSION = import.meta.url.endsWith('.ts') ? '.ts' : '.js';
+const ALLOWED_EXTERNAL_HOSTS = new Set(['github.com', 'aviationweather.gov', 'decea.mil.br', 'ourairports.com']);
+
+const userDataDir = app.getPath('userData');
+const settingsStore = createSettingsStore(path.join(userDataDir, 'settings.json'));
+const windowStateStore = createWindowStateStore(path.join(userDataDir, 'window-state.json'));
+
+async function isOnline(): Promise<boolean> {
+  const { lookup } = await import('node:dns/promises');
+  try {
+    await lookup('aviationweather.gov');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function buildServices() {
+  const settings = await settingsStore.get();
+  const gateway = createGateway({
+    providers: [createAwcProvider(), createRedemetProvider(settings.redemetApiKey), createTgftpProvider()],
+    l2Cache: createL2Cache(path.join(userDataDir, 'cache', 'reports.json')),
+    isOnline,
+  });
+  return createServices({
+    gateway,
+    isOnline,
+    airportIndexGeneratedAt: 'desconhecida', // RF-UI-9 — preenchido quando @metar/airports expuser a data do índice
+    appVersion: app.getVersion(),
+    getSettings: settingsStore.get,
+  });
+}
+
+function toErrorPayload(err: unknown): IpcErrorPayload {
+  if (err instanceof IpcError) return { code: err.code, message: err.message };
+  return { code: 'ALL_PROVIDERS_UNAVAILABLE', message: 'Erro interno inesperado.' };
+}
+
+/** RF-IPC-5 — nunca deixa uma exceção crua atravessar o IPC. */
+function wrap<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
+  return async (_event: Electron.IpcMainInvokeEvent, ...args: A): Promise<R | { error: IpcErrorPayload }> => {
+    try {
+      return await fn(...args);
+    } catch (err) {
+      return { error: toErrorPayload(err) };
+    }
+  };
+}
+
+async function registerHandlers(): Promise<void> {
+  const services = await buildServices();
+  ipcMain.handle(IPC_CHANNELS.searchAirports, wrap((q: string, limit?: number) => services.searchAirports(q, limit)));
+  ipcMain.handle(IPC_CHANNELS.getReport, wrap((icao: string, runway?: string) => services.getReport(icao, runway)));
+  ipcMain.handle(IPC_CHANNELS.getRawReport, wrap((icao: string) => services.getRawReport(icao)));
+  ipcMain.handle(IPC_CHANNELS.getStatus, wrap(() => services.getStatus()));
+  ipcMain.handle(IPC_CHANNELS.getSettings, wrap(() => settingsStore.get()));
+  ipcMain.handle(IPC_CHANNELS.setSettings, wrap((patch: Parameters<typeof settingsStore.patch>[0]) => settingsStore.patch(patch)));
+}
+
+async function createMainWindow(): Promise<BrowserWindow> {
+  const displays = screenDisplays();
+  const state = await windowStateStore.get(displays);
+
+  const win = new BrowserWindow({
+    ...(fitsAnyDisplay(state, displays) ? { x: state.x, y: state.y } : {}),
+    width: state.width,
+    height: state.height,
+    show: false,
+    webPreferences: {
+      preload: path.join(import.meta.dirname, `../preload/index${SELF_EXTENSION}`),
+      contextIsolation: true, // RNF-IPC-1
+      nodeIntegration: false, // RNF-IPC-2
+      sandbox: true, // RNF-IPC-3
+      webSecurity: true,
+    },
+  });
+
+  win.once('ready-to-show', () => win.show());
+
+  // RNF-IPC-5 — nenhuma janela nova; links externos só para domínios da lista de atribuição.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    const host = safeHost(url);
+    if (host !== undefined && ALLOWED_EXTERNAL_HOSTS.has(host)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  // RNF-IPC-6 — bloqueia navegação para fora do app.
+  win.webContents.on('will-navigate', (event, url) => {
+    if (isDev && VITE_DEV_SERVER_URL !== undefined && url.startsWith(VITE_DEV_SERVER_URL)) return;
+    if (url.startsWith('file://')) return;
+    event.preventDefault();
+  });
+
+  const persistBounds = () => void windowStateStore.set(win.getBounds());
+  win.on('resize', persistBounds);
+  win.on('move', persistBounds);
+
+  if (isDev && VITE_DEV_SERVER_URL !== undefined) {
+    await win.loadURL(VITE_DEV_SERVER_URL);
+  } else {
+    // RNF-IPC-7 — a partir da raiz do app, não do arquivo atual: main roda de packages/desktop
+    // (dev, .ts) ou packages-out/desktop (empacotado, .js compilado) — profundidades diferentes,
+    // mas a raiz do app (onde fica package.json) é sempre a mesma referência estável.
+    await win.loadFile(path.join(app.getAppPath(), 'packages/web/dist/index.html'));
+  }
+
+  return win;
+}
+
+function safeHost(url: string): string | undefined {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return undefined;
+  }
+}
+
+function screenDisplays(): Display[] {
+  return screen.getAllDisplays().map((d) => ({ bounds: d.bounds }));
+}
+
+// RF-IPC-12 — instância única; abrir de novo foca a janela existente.
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    const [win] = BrowserWindow.getAllWindows();
+    if (win !== undefined) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+
+  void app.whenReady().then(async () => {
+    // RNF-IPC-4 — CSP restritiva; sem unsafe-eval; sem CDN.
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'"],
+        },
+      });
+    });
+
+    await registerHandlers();
+    await createMainWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) void createMainWindow();
+    });
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+}

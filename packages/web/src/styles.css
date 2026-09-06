@@ -1,0 +1,377 @@
+:root {
+  --surface-0: #f4f3ee;
+  --surface-1: #ffffff;
+  --surface-2: #eceae3;
+  --text-primary: #1c1b18;
+  --text-secondary: #5b5a54;
+  --text-muted: #8a8880;
+  --border: #d8d5cc;
+  --accent: #185fa5;
+  --danger-bg: #fcebeb;
+  --danger-text: #791f1f;
+  --warning-bg: #faeeda;
+  --warning-text: #633806;
+  --info-bg: #e6f1fb;
+  --info-text: #0c447c;
+  --success-text: #27500a;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --surface-0: #171613;
+    --surface-1: #201f1c;
+    --surface-2: #2a2823;
+    --text-primary: #f1efe8;
+    --text-secondary: #b4b2a9;
+    --text-muted: #7c7a72;
+    --border: #3a3833;
+    --danger-bg: #4a1b0c;
+    --danger-text: #f0997b;
+    --warning-bg: #412402;
+    --warning-text: #ef9f27;
+    --info-bg: #042c53;
+    --info-text: #85b7eb;
+  }
+}
+
+:root[data-theme='dark'] {
+  --surface-0: #171613;
+  --surface-1: #201f1c;
+  --surface-2: #2a2823;
+  --text-primary: #f1efe8;
+  --text-secondary: #b4b2a9;
+  --text-muted: #7c7a72;
+  --border: #3a3833;
+  --danger-bg: #4a1b0c;
+  --danger-text: #f0997b;
+  --warning-bg: #412402;
+  --warning-text: #ef9f27;
+  --info-bg: #042c53;
+  --info-text: #85b7eb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-0);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.search-input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.connectivity {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.connectivity.online {
+  color: var(--success-text);
+}
+.connectivity.offline {
+  color: var(--danger-text);
+}
+
+.topbar button {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  cursor: pointer;
+}
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header-title {
+  font-weight: 600;
+  margin: 0;
+}
+
+.header-meta {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--text-secondary);
+  margin: 2px 0;
+}
+
+.stale {
+  color: var(--warning-text);
+  margin: 2px 0;
+}
+
+.badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.badge {
+  background: var(--info-bg);
+  color: var(--info-text);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.source-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.raw-details {
+  margin-top: 10px;
+}
+
+.raw-text {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  background: var(--surface-2);
+  padding: 8px 10px;
+  border-radius: 8px;
+  word-break: break-all;
+}
+
+.highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+.chip.sev-destaque {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.chip.sev-atencao {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+.chip.sev-info {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.blocks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.metric-card {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+.metric-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.metric-value {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 4px 0 0;
+}
+
+.layer-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.runway-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.runway-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.runway-tabs button,
+.decoded-list + button {
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  border-radius: var(--radius);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.runway-tabs button.active {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border-color: var(--accent);
+}
+
+.decoded-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.decoded-row {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.decoded-token {
+  font-family: ui-monospace, monospace;
+  color: var(--accent);
+  min-width: 96px;
+}
+
+.footer {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.disclaimer {
+  font-size: 12px;
+}
+
+.error {
+  color: var(--danger-text);
+}
+
+.loading {
+  color: var(--text-secondary);
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.modal {
+  background: var(--surface-1);
+  border-radius: 12px;
+  padding: 20px;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.modal input,
+.modal select {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.modal-actions button,
+.raw-details button {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.ambiguous ul,
+.card ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ambiguous button,
+.card > ul button {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+}

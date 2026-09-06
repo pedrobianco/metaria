@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "verbatimModuleSyntax": false,
+    "rewriteRelativeImportExtensions": true,
+    "noEmit": false,
+    "declaration": false,
+    "rootDir": "packages",
+    "outDir": "packages-out",
+    "types": ["node"]
+  },
+  "include": [
+    "packages/core/src/**/*.ts",
+    "packages/airports/src/**/*.ts",
+    "packages/gateway/src/**/*.ts",
+    "packages/viewmodel/src/**/*.ts",
+    "packages/desktop/src/**/*.ts"
+  ]
+}

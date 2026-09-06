@@ -4,14 +4,23 @@
   "private": true,
   "type": "module",
   "description": "Metaria — consulta e visualização de METAR para simulação de voo",
+  "author": "Pedro Bianco",
+  "main": "packages-out/desktop/src/main/index.js",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/desktop/tsconfig.json && tsc -p packages/web/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "fetch-corpus": "node scripts/fetch-corpus.ts",
+    "build-airport-index": "node scripts/build-airport-index.ts",
+    "check-traceability": "node scripts/check-traceability.ts",
+    "dev:electron": "electron packages/desktop/src/main/index.ts",
+    "build:desktop": "tsc -p tsconfig.build.json && node scripts/prepare-package-json.ts",
+    "build": "npm run build:desktop && npm run build -w @metar/web",
+    "build:win": "npm run build && electron-builder --win"
   },
   "engines": {
     "node": ">=20"
@@ -19,6 +28,8 @@
   "devDependencies": {
     "@types/node": "^26.4.1",
     "@vitest/coverage-v8": "^4.1.11",
+    "electron": "^44.2.0",
+    "electron-builder": "^26.15.3",
     "fast-check": "^4.9.0",
     "typescript": "^7.0.2",
     "vitest": "^4.1.11"

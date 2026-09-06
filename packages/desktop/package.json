@@ -1,0 +1,17 @@
+{
+  "name": "@metar/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Processo principal, preload e contrato IPC do Metaria (SDD-10). `electron` é devDependency da raiz (RNF-REP-6).",
+  "main": "./src/main/index.ts",
+  "exports": {
+    "./shared": "./src/shared/ipc.ts"
+  },
+  "dependencies": {
+    "@metar/airports": "*",
+    "@metar/core": "*",
+    "@metar/gateway": "*",
+    "@metar/viewmodel": "*"
+  }
+}

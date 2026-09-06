@@ -1,0 +1,104 @@
+/**
+ * SDD-10 — contrato IPC, compartilhado por main, preload e renderer. `web` só pode importar
+ * daqui (RNF-REP-1) — nunca de `core`, `airports`, `gateway` ou `viewmodel` diretamente.
+ */
+
+import type { ResolvedAirport } from '@metar/airports';
+import type { Block, DecodedToken, RunwayPanel, Severity, ViewModelHighlight, WeatherViewModel } from '@metar/viewmodel';
+
+// Reexportado de propósito: RNF-REP-1 proíbe `web` de importar `@metar/viewmodel` direto —
+// só pode enxergar tipos através daqui.
+export type { Block, DecodedToken, RunwayPanel, Severity, ViewModelHighlight, WeatherViewModel, ResolvedAirport };
+
+/** RF-IPC-6 — os únicos códigos de erro que atravessam o IPC. */
+export type IpcErrorCode =
+  | 'INVALID_ICAO'
+  | 'AIRPORT_NOT_FOUND'
+  | 'NO_REPORT_AVAILABLE'
+  | 'ALL_PROVIDERS_UNAVAILABLE'
+  | 'OFFLINE';
+
+/** RF-IPC-5 — forma que atravessa o IPC; nunca uma exceção serializada com stack trace. */
+export interface IpcErrorPayload {
+  code: IpcErrorCode;
+  message: string;
+}
+
+/**
+ * Reconstituída pelo preload a partir de `IpcErrorPayload` — é o que o renderer pega no catch.
+ * Sem parâmetro-propriedade: o Node do Electron carrega `main`/`preload` em modo
+ * só-apagar-tipos, que não transforma essa sintaxe.
+ */
+export class IpcError extends Error {
+  readonly code: IpcErrorCode;
+  constructor(code: IpcErrorCode, message: string) {
+    super(message);
+    this.name = 'IpcError';
+    this.code = code;
+  }
+}
+
+export interface ReportMeta {
+  provider: string;
+  fromCache: boolean;
+  ageMinutes: number;
+  offline: boolean;
+}
+
+export interface Settings {
+  language: 'pt-BR' | 'en-US';
+  theme: 'system' | 'light' | 'dark';
+  redemetApiKey?: string;
+  /** RF-HL-10 */
+  crosswindHighlightKt: number;
+  startupAirport?: string;
+}
+
+export interface ProviderStatus {
+  id: string;
+  breakerOpen: boolean;
+}
+
+export interface AppStatus {
+  version: string;
+  online: boolean;
+  providers: ProviderStatus[];
+  airportIndexGeneratedAt: string;
+}
+
+export interface SearchAirportsResult {
+  query: string;
+  ambiguous: boolean;
+  results: ResolvedAirport[];
+}
+
+export interface GetReportResult {
+  viewModel: WeatherViewModel;
+  meta: ReportMeta;
+}
+
+/** RF-IPC-2 / RF-IPC-3 — lista fechada; o preload expõe só isto em `window.metar`. */
+export interface MetarBridge {
+  searchAirports(q: string, limit?: number): Promise<SearchAirportsResult>;
+  getReport(icao: string, runway?: string): Promise<GetReportResult>;
+  getRawReport(icao: string): Promise<string>;
+  getStatus(): Promise<AppStatus>;
+  getSettings(): Promise<Settings>;
+  setSettings(patch: Partial<Settings>): Promise<Settings>;
+}
+
+/** RF-IPC-2 — nomes de canal, únicos, usados por preload e main. */
+export const IPC_CHANNELS = {
+  searchAirports: 'airports:search',
+  getReport: 'metar:get',
+  getRawReport: 'metar:raw',
+  getStatus: 'app:status',
+  getSettings: 'settings:get',
+  setSettings: 'settings:set',
+} as const satisfies Record<keyof MetarBridge, string>;
+
+export const DEFAULT_SETTINGS: Settings = {
+  language: 'pt-BR',
+  theme: 'system',
+  crosswindHighlightKt: 15,
+};

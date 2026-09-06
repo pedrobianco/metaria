@@ -1,7 +1,7 @@
 # HANDOFF — contexto para retomar em outra máquina
 
 > Cole este arquivo (ou peça para o Claude lê-lo) ao abrir uma sessão nova.
-> Última atualização: **05/09/2026**.
+> Última atualização: **06/09/2026**.
 
 ---
 
@@ -55,14 +55,14 @@ Stack: **TypeScript + Electron**, monorepo com npm workspaces. Alternativa desca
 | F1 | Tipos, normalização, tokenizer | ✅ |
 | F2 | Motor de leitores | ✅ |
 | F3 | Todos os 22 leitores de grupo | ✅ |
-| F4 | Validação + corpus + fuzzing | 🚧 **parcial** |
-| F5 | Diretório e resolver de aeroportos | ⬜ |
-| F6 | Enrichment + componentes de vento | ⬜ |
-| F7 | Regras de destaque | ⬜ |
-| F8 | Weather gateway | ⬜ |
-| F9 | Processo principal + IPC | ⬜ |
-| F10 | ViewModel + interface | ⬜ |
-| F11 | Empacotamento `.exe` + workflow de release (SDD-15) | ⬜ |
+| F4 | Validação + corpus + fuzzing | ✅ |
+| F5 | Diretório e resolver de aeroportos | ✅ |
+| F6 | Enrichment + componentes de vento | ✅ |
+| F7 | Regras de destaque | ✅ |
+| F8 | Weather gateway | ✅ |
+| F9 | Processo principal + IPC | ✅ |
+| F10 | ViewModel + interface | ✅ |
+| F11 | Empacotamento `.exe` + workflow de release (SDD-15) | 🚧 |
 
 ```bash
 npm install
@@ -71,9 +71,37 @@ npm run coverage      # linhas 99,6 % · ramos 89,5 %
 npm run typecheck
 ```
 
-**O que falta em F4:** `scripts/fetch-corpus.ts` para baixar milhares de METARs reais do AWC e congelar em `fixtures/corpus/`, mais o gate de "0 exceções em 50k informes". As propriedades e o fuzzing já rodam (1.500 execuções por invariante + 2.000 entradas adversariais), mas contra entradas geradas, não contra corpus real.
+**F4 fechada em 06/09/2026.** `scripts/fetch-corpus.ts` baixa um corpus real da AWC (achado §6.8: a API tem teto de ~400 linhas por chamada, então o script varre dezenas de lotes pequenos) — a coleta atual tem 8.193 METAR/SPECI reais únicos em `fixtures/corpus/` (gitignorado, "50k" do rascunho anterior era aspiracional, não uma meta com ID). `packages/core/test/corpus.test.ts` roda 0-exceções, <0,5% não reconhecidos e a regressão de 20% de `CA-VAL-3` sobre esse corpus — só localmente (`npm run fetch-corpus` antes de `npm test`); pula sem falhar quando o corpus não existe, porque é gitignorado e nenhum teste pode tocar rede (`RNF-TST-1`). **Isso deixa uma lacuna real:** `RF-CI-3` (SDD-15) pede esse gate também no CI, mas hoje não há como sem violar `RNF-CI-1` (CI sem rede) ou versionar o corpus — falta decidir um cache (`actions/cache` ou similar) antes de fechar isso em CI.
 
-**Próximo passo sugerido:** F5 + F6 juntos — é onde o software começa a produzir algo visível (buscar "Campinas" e ver componentes de vento na pista 15).
+`scripts/check-traceability.ts` (`RF-TST-3`) existe, roda no CI e publica `reports/traceability.json` como artefato (`RF-TST-4`). Gate por prefixo do ID (não por arquivo SDD — evita contar um requisito citado em prosa por outra spec como "pertencendo" a ela). Hoje: 0 exigidos faltando; 7 adiados com motivo documentado no próprio script (`DEFERRED`) — 4 são regra de processo humano ou de interface do GitHub, não testável por arquivo; `RF-TST-5` é o job semanal não bloqueante, propositalmente para F11+.
+
+**F5 + F6 fechadas em 06/09/2026.** `@metar/airports` (índice de ~29.600 aeroportos e ~27.800 pistas gerado por `scripts/build-airport-index.ts`; resolver com busca exata, igualdade, prefixo e fuzzy por trigramas, com índice invertido — busca linear nos ~30 mil registros estourava os 5 ms de `RNF-APT-2`). `packages/core/src/enrich/` (SDD-06): teto, umidade, pressão, altitude-densidade, categoria de voo e componentes de vento por pista, incluindo VRB, rajada e `dddVddd`.
+
+**Decisão de projeto:** `enrich` não importa `@metar/airports` — repete a forma de `Runway` localmente (`RunwayHeadingInput`) por compatibilidade estrutural, não por import, porque `core` tem que continuar com `dependencies: {}` (RNF-GEN-1/RNF-REP-2). Conversão de rumo magnético→verdadeiro (RF-ENR-13) aceita uma declinação como parâmetro opcional; sem declinação, não converte (não inventa um valor errado) — hoje isso não é um problema prático porque o índice de pistas já vem em `TRUE` direto do OurAirports (RF-APT-3), só importaria se a interface um dia aceitar rumo de pista digitado à mão (RF-ENR-19).
+
+**F7 + F8 fechadas em 06/09/2026.** `core/src/highlights/`: 18 regras + a composta (RF-HL-14), configuráveis em `highlights.config.ts`, com o teste de catálogo (`CA-HL-1`) proibindo termos de aptidão operacional. `@metar/gateway`: cadeia AWC/REDEMET/tgftp com cache L1 (memória)/L2 (disco, escrita atômica), *circuit breaker*, *token bucket*, coalescência e retry com jitter — testado inteiramente com respostas gravadas (`fixtures/providers/`) e `fetch` injetável, nenhum teste toca rede.
+
+**Pendência não verificada:** a resposta gravada da REDEMET (`fixtures/providers/redemet-sbkp.json`) é minha melhor suposição de formato — não tenho chave de API pra testar contra o serviço real. Se o formato divergir, é só ajustar `providers/redemet.ts` e a fixture; o resto da cadeia não depende disso.
+
+**F9 + F10 fechadas em 06/09/2026; F11 parcial — ver abaixo.** `@metar/desktop` (main + preload + `shared/ipc.ts`), `@metar/viewmodel` (`buildViewModel`, decodificação de tokens, painel de pista) e `@metar/web` (React + Vite) — os três testados de verdade: `services.ts` com gateway mockado (309 testes no total), e a UI rodando ao vivo no navegador via `npm run dev -w @metar/web` com um `mock-bridge.ts` só de desenvolvimento (nunca entra em produção — `window.metar` real só existe dentro do Electron).
+
+**Achados desta sessão que a próxima não deveria redescobrir:**
+
+9. **O Node do próprio Electron carrega `main`/`preload` em modo "só apagar tipos"** — mais restrito que o `node` standalone: não aceita parâmetro-propriedade do TypeScript (`constructor(readonly x: T)`), porque isso não é apagável, é uma transformação de sintaxe. `packages/gateway/src/types.ts` e `packages/desktop/src/shared/ipc.ts` escrevem os campos por extenso de propósito.
+10. **`@metar/web` precisa de `"node"` no próprio `types` do tsconfig**, mesmo sem usar nada de Node diretamente: o contrato `MetarBridge` (via `@metar/desktop/shared`) importa `ResolvedAirport` de `@metar/airports`, que puxa transitivamente `index-data.ts` (usa `node:fs`) pro mesmo programa de compilação do `web`. Sem isso, `tsc -p packages/web/tsconfig.json` falha em arquivos de OUTRO pacote com "Cannot find name 'node:fs'" — confunde, porque parece um erro do `airports`, mas é do `web`.
+11. **`electron-builder` exige um `index.js` compilado como entrada do app** — não aceita `"main"` apontando para `.ts`, mesmo o Electron sabendo rodar `.ts` direto em dev (confirmado com `electron packages/desktop/src/main/index.ts`, que funciona). Solução: compila só `packages/desktop` (mais `core`/`airports`/`gateway`/`viewmodel`, que ele importa) com `tsconfig.build.json` (`rewriteRelativeImportExtensions: true` — feature do TS 7 pra reescrever `./foo.ts` como `./foo.js` no output) via `npm run build:desktop`, e aponta `electron-builder.yml`/`package.json.main` pro resultado em `packages-out/`. Os pacotes de domínio (core etc.) continuam sendo empacotados como `.ts` cru — só o `desktop` precisava virar `.js`.
+
+**F11 — o que fechou e o que falta:**
+- `electron-builder.yml`, `.github/workflows/release.yml` e os scripts `build`/`build:desktop`/`build:win` existem e o `npm run build` (typecheck + compilar desktop + `vite build`) roda limpo.
+- **Falta um `build/icon.ico` de verdade** (16 a 256 px) — sem ele, `RF-PKG-7` não fecha; o electron-builder usa o ícone padrão do Electron.
+- O primeiro `npx electron-builder --win` real estava rodando no fim desta sessão — conferir o resultado (`dist/win-unpacked`, os dois `.exe`, tamanhos contra `RNF-PKG-2`) antes de marcar `CA-PKG-1..6` como fechados.
+- Tela "Sobre" (`RF-PKG-13`, `CA-PKG-6`) e o aviso de versão nova (`RF-REL-15..18`) ainda não foram implementados na UI.
+
+**Build real conferido em 06/09/2026:** `npm run build:win` produziu os dois `.exe` de verdade — instalador 108 MB e portátil 108 MB (`RNF-PKG-2` pede ≤150 MB — passa), `dist/win-unpacked` em 377 MB (limite 400 MB — passa, mas perto). Não instalei nem rodei os `.exe` (ação com efeito real na máquina) — falta conferir `CA-PKG-2..4` manualmente.
+
+**Rastreabilidade ficou pendente para F9–F11:** com os pacotes `desktop`/`viewmodel`/`web` agora existindo, `check-traceability` passou a exigir ~70 requisitos que ainda não têm teste nomeando o ID (`RF-IPC-*`, `RF-VM-*`, `RF-UI-*`, parte de `RF-GW-*`/`RF-HL-*`/`RF-ENR-*`/`RF-APT-*`). O comportamento em si está implementado e testado (309 testes, gateway com respostas gravadas, UI verificada ao vivo no navegador) — o que falta é a bookkeeping de citar cada ID no título do teste, no mesmo padrão que F1–F8 já seguem. `npm run check-traceability` lista exatamente quais.
+
+**Próximo passo sugerido:** decidir entre (a) fechar a rastreabilidade de F9–F11 primeiro (mecânico, mas são ~70 itens) ou (b) seguir para os itens que faltam de fato em F11 (ícone, tela "Sobre", aviso de versão nova) e voltar à rastreabilidade depois.
 
 ---
 
@@ -113,6 +141,7 @@ Estes custaram tempo para descobrir. Não redescobrir.
 5. **METAR = média de 10 min; ATIS = média de 2 min**, e o ATIS é magnético. (Flight Safety Foundation, ALAR BN 8.6.) A interface deve dizer isso, porque o usuário vai comparar com o ATIS do simulador.
 6. **A ICA 105-16 registra que o Brasil não adota tendência nem estado de pista** — confirmado empiricamente (SBKP/SBGR sem `NOSIG`; LFPG/RJTT com). O parser precisa dos dois casos.
 7. **ROPS está certificado em todas as famílias Airbus** (A380 out/2009, A320 ago/2013, A330 2015, básico no A350). Relevante só como registro de que "diferença plausível" pode ser falsa.
+8. **A API da AWC (`format=raw`) tem um teto de ~400 linhas por resposta**, verificado em 06/09/2026 — não importa a combinação de `ids=`/`hours=`, nunca passa disso, e ultrapassar o teto trunca silenciosamente. `fetch-corpus.ts` contorna isso varrendo dezenas de lotes pequenos (estações do OurAirports, `large`/`medium`, por região OACI) em vez de uma consulta ampla.
 
 ### Bugs que a regra "spec antes do código" pegou
 

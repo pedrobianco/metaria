@@ -1,0 +1,39 @@
+# SDD-15 §3 — dispara em tag v*, constrói os dois .exe e publica a Release.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+
+      - name: Confere tag contra package.json # RF-REL-6
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(node -p "require('./package.json').version")"
+          [ "$tag" = "$pkg" ] || { echo "tag $tag != package.json $pkg"; exit 1; }
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test # RF-REL-9 — a suíte roda de novo na release, não confia no CI do commit
+      - run: npm run build:win
+
+      - name: Checksums # RF-REL-10
+        shell: bash
+        run: cd dist && sha256sum *.exe > SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true # RF-REL-13
+          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
+          files: |
+            dist/Metaria-Setup-*.exe
+            dist/Metaria-*-portable.exe
+            dist/SHA256SUMS.txt

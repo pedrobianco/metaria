@@ -1,0 +1,56 @@
+appId: com.pedrobianco.metaria
+productName: Metaria
+directories:
+  output: dist
+  buildResources: build
+# RF-PKG-5 — o índice de aeroportos vai embarcado; RF-PKG-4 — dist/ fora do git.
+# Desktop roda a partir do .ts fonte (o Node do próprio Electron apaga os tipos em tempo de
+# execução — confirmado empiricamente; ver HANDOFF.md), então só o desktop precisa de um "out/"
+# compilado (RF-CI/RF-PKG não exigem compilar o resto).
+#
+# @metar/* precisa virar node_modules/@metar/<pacote> DENTRO do asar (não em extraResources —
+# isso fica FORA do asar, num diretório irmão, e o Node não anda de um pro outro): o link
+# simbólico do workspace npm não sobrevive ao empacotamento, só o conteúdo real. Descoberta em
+# duas partes, ambas em runtime real (06/09/2026) — o build do electron-builder passa mesmo com
+# as duas quebradas, só falha ao abrir o app instalado:
+#   1. sem a cópia em node_modules/@metar/<pacote>, "Cannot find package '@metar/gateway'";
+#   2. copiando o .ts cru pra lá, "Stripping types is currently unsupported for files under
+#      node_modules" — o apaga-tipos nativo do Node RECUSA arquivo fisicamente dentro de
+#      node_modules (em dev funciona só porque ali é link simbólico pra fora do node_modules;
+#      symlink resolve pro caminho real antes da checagem). Por isso os quatro pacotes de
+#      domínio entram como .js já compilado (packages-out/, gerado por npm run build:desktop),
+#      não como o .ts fonte — só o pacote raiz (com "type":"module" e sem código) some do lado
+#      de fora do node_modules e por isso não precisa disso.
+files:
+  - packages-out/desktop/src/**
+  - packages/web/dist/**
+  - package.json
+  - "!**/*.test.ts"
+  - from: packages-out/core
+    to: node_modules/@metar/core
+    filter: ["src/**/*.js", "package.json"]
+  - from: packages-out/airports
+    to: node_modules/@metar/airports
+    filter: ["src/**/*.js", "package.json"]
+  - from: packages-out/gateway
+    to: node_modules/@metar/gateway
+    filter: ["src/**/*.js", "package.json"]
+  - from: packages-out/viewmodel
+    to: node_modules/@metar/viewmodel
+    filter: ["src/**/*.js", "package.json"]
+extraResources:
+  - from: data/airports.index.json
+    to: data/airports.index.json
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  # RF-PKG-7 — falta um build/icon.ico de verdade (16 a 256 px); sem ele o electron-builder usa
+  # o ícone padrão do Electron. Ver HANDOFF.md.
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true

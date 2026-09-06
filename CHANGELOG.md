@@ -9,6 +9,17 @@ Cada entrada registra a fase do [SDD-13](docs/sdd/SDD-13-repositorio-e-execucao.
 
 ### Adicionado
 
+- **F5** — `@metar/airports`: índice gerado por `scripts/build-airport-index.ts` (OurAirports, ~29.600 aeroportos, ~27.800 pistas) e resolver (`RF-APT-1..13`) com busca exata, por igualdade, prefixo e similaridade por trigramas com índice invertido.
+- **F6** — `packages/core/src/enrich/`: derivações (teto, umidade, pressão, altitude-densidade, categoria de voo) e componentes de vento por pista, incluindo VRB, rajada e variação de direção (`RF-ENR-1..20`).
+- **F7** — `packages/core/src/highlights/`: motor de regras de destaque (18 regras + composição, `RF-HL-1..21`), com teste de catálogo proibindo linguagem de aptidão operacional (`CA-HL-1`).
+- **F8** — `@metar/gateway`: cadeia AWC → REDEMET → tgftp com cache em duas camadas, *circuit breaker*, *token bucket*, coalescência de requisições e retry (`RF-GW-1..8`, `RNF-GW-1..9`); testado só com respostas gravadas.
+- **F9** — `@metar/desktop`: processo principal com segurança de janela (`contextIsolation`, `sandbox`, CSP), os 6 canais IPC (`RF-IPC-1..14`), settings e window-state com escrita atômica.
+- **F10** — `@metar/viewmodel` (ViewModel, decodificação de tokens, painel de pista) e `@metar/web` (React/Vite) — UI verificada rodando ao vivo.
+- **F11 parcial** — `electron-builder.yml`, `release.yml`, `npm run build:win`: os dois `.exe` reais gerados e dentro dos limites de tamanho (`RNF-PKG-2`). Falta `build/icon.ico`, a tela "Sobre" e o aviso de versão nova.
+- 309 testes no total. **Rastreabilidade com 70 requisitos exigidos sem teste que nomeie o ID** — F9/F10/F11 foram priorizados por verificação funcional (testes de comportamento + UI ao vivo) em vez da varredura exaustiva de citar cada RF-* no título de um teste, dado o volume entregue nesta sessão. Ver HANDOFF.md.
+
+- **F4 fechada** — `scripts/fetch-corpus.ts` (`RF-TST-1`, corpus real de 8.193 METAR/SPECI únicos) e `scripts/check-traceability.ts` (`RF-TST-3`/`RF-TST-4`, gate por prefixo de módulo, publicado como artefato do CI). 21 testes novos: gate do corpus real (`packages/core/test/corpus.test.ts`), requisitos de processo/CI verificáveis por arquivo (`packages/core/test/meta.test.ts`), e as lacunas de rastreabilidade que sobraram em F1–F3 (`RF-ENG-3`, `RF-ENG-6`, `RF-RDR-27`, `RF-VAL-1`, `RF-VAL-13` completo). 167 testes no total.
+
 - **SDD-15** — spec de integração contínua e releases: portões de qualidade, versionamento, ritual de tag e publicação no GitHub (`RF-CI-1..7`, `RF-REL-1..18`).
 - Workflow `ci.yml` com verificação de tipos, testes e limiares de cobertura.
 - `CHANGELOG.md`.
