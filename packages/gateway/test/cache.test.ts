@@ -36,11 +36,12 @@ describe('SDD-09 — cache L2 (RNF-GW-2, RNF-IPC-8)', () => {
   });
 
   it('persiste em disco e sobrevive a uma nova instância', async () => {
-    const cache = createL2Cache(TMP_L2_PATH);
+    const now = new Date(REPORT.receivedAtUtc).getTime();
+    const cache = createL2Cache(TMP_L2_PATH, undefined, () => now);
     await cache.set('SBKP', REPORT);
     expect(existsSync(TMP_L2_PATH)).toBe(true);
 
-    const reopened = createL2Cache(TMP_L2_PATH);
+    const reopened = createL2Cache(TMP_L2_PATH, undefined, () => now);
     const hit = await reopened.get('SBKP');
     expect(hit).toEqual(REPORT);
   });
