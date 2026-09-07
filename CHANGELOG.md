@@ -7,6 +7,12 @@ Cada entrada registra a fase do [SDD-13](docs/sdd/SDD-13-repositorio-e-execucao.
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Idioma pela metade.** Escolher inglês (ou espanhol) traduzia só a casca — botões, Configurações, Sobre — enquanto todo o conteúdo do informe continuava em português: títulos de bloco, fenômenos, nuvens, destaques, explicação de cada token, painel de pista, atribuição e disclaimer. O idioma nunca chegava ao ViewModel, montado no processo principal. Agora `services.getReport` repassa `settings.language`, e os textos saem de tabelas de tradução (`core/highlights/strings.ts`, `viewmodel/strings.ts`) nos 4 idiomas (`RNF-GEN-7`, `RNF-HL-3`). Trocar de idioma recarrega o informe.
+- `Locale` era declarado em três lugares independentes (core, desktop/shared, web); agora o `core` é a fonte única e os outros reexportam.
+- `CA-HL-1` (proibição de linguagem de aptidão operacional) só varria o português — passou a cobrir os quatro idiomas.
+
 ### Alterado
 
 - A GitHub Release passa a ser **publicada automaticamente** quando o job passa, em vez de nascer como rascunho (`RF-REL-13`). Quem protege a publicação são os portões do próprio job: suíte de testes (`RF-REL-9`), conferência de tamanho (`RNF-PKG-2`) e checagem de que os três artefatos e as notas existem antes de publicar (`RF-REL-10`).

@@ -202,6 +202,17 @@ Verificado: SBKP → `name: "Viracopos International Airport"`, `municipality: "
 
 ---
 
+## 8.1 Idioma — como está montado (06/09/2026)
+
+O app tem 4 idiomas (pt-BR padrão, pt-PT, en, es) e **o conteúdo do informe também é traduzido**, não só a casca. Isso foi consertado depois de o usuário ver a tela metade em português e metade em inglês.
+
+- **Quem define os idiomas:** `packages/core/src/i18n.ts` (`Locale`, `LOCALES`, `resolveLocale`). `desktop/src/shared` e `web/src/i18n` reexportam de lá — antes cada um declarava o seu, e nada impedia de divergirem.
+- **Onde ficam os textos:** `core/src/highlights/strings.ts` (as 18 mensagens de destaque) e `viewmodel/src/strings.ts` (~90 strings: títulos de bloco, Tabela 4678, nuvens, vento, tokens, pista, atribuição, disclaimer). A casca (botões, telas) continua em `web/src/i18n/`.
+- **Como o idioma chega lá:** `services.getReport` lê `settings.language` e repassa para `evaluateHighlights` e `buildViewModel`. Trocar o idioma em Configurações **recarrega o informe** — sem isso a tela ficaria no idioma antigo até a próxima busca (o conteúdo é montado no processo principal, não no renderer).
+- **Regra ao mexer:** regra de destaque decide *se* aplica e com quais números; o texto vem da tabela (`RNF-HL-3`, com teste estrutural que acusa se alguém embutir texto de novo). Um fenômeno novo da Tabela 4678 quebra a compilação até ser traduzido nos 4 idiomas — os `Record<Descriptor|Phenomenon, string>` são tipados pelo `core` de propósito.
+- **`CA-HL-1` vale nos 4 idiomas.** Proibir "seguro" e deixar passar "safe" não protegia nada.
+- **As traduções de es/pt-PT/en de termos aeronáuticos foram escritas por mim e não passaram por revisão de quem voa.** Valem uma conferida antes de considerar os idiomas prontos para público.
+
 ## 9. Regras de produto que não podem ser quebradas
 
 - **Nenhuma mensagem afirma aptidão operacional.** "Teto baixo" sim; "aproximação insegura" nunca. Há um teste de catálogo previsto (`CA-HL-1`) que proíbe os termos.
