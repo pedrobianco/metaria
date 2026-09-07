@@ -1,20 +1,30 @@
 /** SDD-07 — motor de regras de destaque. */
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { enrich } from '../src/enrich/index.ts';
 import { HIGHLIGHT_CONFIG, allRules, evaluateHighlights } from '../src/highlights/index.ts';
+import { LOCALES, type Locale } from '../src/i18n.ts';
 import { parseMetar } from '../src/parse.ts';
 
 const NOW = new Date('2026-09-04T03:00:00Z');
 const SBKP_15 = { ident: '15', heading: 128, headingRef: 'TRUE' as const };
 
-function highlightsFor(raw: string, opts: { now?: Date; runways?: typeof SBKP_15[] } = {}) {
+function highlightsFor(raw: string, opts: { now?: Date; runways?: typeof SBKP_15[]; locale?: Locale } = {}) {
   const obs = parseMetar(raw, { now: opts.now ?? NOW });
   const enriched = enrich(obs, { now: opts.now ?? NOW, ...(opts.runways !== undefined ? { runways: opts.runways } : {}) });
-  return evaluateHighlights(enriched);
+  return evaluateHighlights(enriched, opts.locale !== undefined ? { locale: opts.locale } : {});
 }
 
-const FORBIDDEN_TERMS = ['seguro', 'inseguro', 'pode pousar', 'não pouse', 'permitido', 'proibido'];
+/** RNF-GEN-6 vale em todo idioma — de nada adianta proibir "seguro" e deixar passar "safe". */
+const FORBIDDEN_TERMS: Record<Locale, readonly string[]> = {
+  'pt-BR': ['seguro', 'inseguro', 'pode pousar', 'não pouse', 'permitido', 'proibido'],
+  'pt-PT': ['seguro', 'inseguro', 'pode aterrar', 'não aterre', 'permitido', 'proibido'],
+  en: ['safe', 'unsafe', 'can land', 'do not land', 'allowed', 'forbidden', 'prohibited'],
+  es: ['seguro', 'inseguro', 'puede aterrizar', 'no aterrice', 'permitido', 'prohibido'],
+};
 
 describe('SDD-07 — catálogo de mensagens (CA-HL-1, RNF-HL-2)', () => {
   it('CA-HL-1 / RNF-GEN-6: nenhuma mensagem do catálogo afirma aptidão operacional', () => {
@@ -40,22 +50,59 @@ describe('SDD-07 — catálogo de mensagens (CA-HL-1, RNF-HL-2)', () => {
       { raw: 'METAR SBKP 040200Z 10006KT 9999 +TSRA BKN008 20/14 Q1016' }, // RF-HL-14 (composta)
     ];
 
-    const allTexts = metars
-      .flatMap(({ raw, runways }) => highlightsFor(raw, runways !== undefined ? { runways } : {}))
-      .map((h) => h.text)
-      .concat(highlightsFor('METAR SBKP 040200Z 10006KT CAVOK 20/14 Q1016', { now: new Date('2026-09-04T04:00:00Z') }).map((h) => h.text)) // RF-HL-15
-      .join(' ')
-      .toLowerCase();
+    for (const locale of LOCALES) {
+      const allTexts = metars
+        .flatMap(({ raw, runways }) => highlightsFor(raw, { locale, ...(runways !== undefined ? { runways } : {}) }))
+        .map((h) => h.text)
+        .concat(highlightsFor('METAR SBKP 040200Z 10006KT CAVOK 20/14 Q1016', { locale, now: new Date('2026-09-04T04:00:00Z') }).map((h) => h.text)) // RF-HL-15
+        .join(' ')
+        .toLowerCase();
 
-    for (const term of FORBIDDEN_TERMS) {
-      expect(allTexts).not.toContain(term);
+      expect(allTexts.length, `idioma ${locale} produziu texto`).toBeGreaterThan(0);
+      for (const term of FORBIDDEN_TERMS[locale]) {
+        expect(allTexts, `idioma ${locale}`).not.toContain(term);
+      }
     }
+  });
+
+  it('RNF-GEN-7: o texto do destaque sai no idioma pedido, não sempre em pt-BR', () => {
+    const raw = 'METAR SBKP 040200Z 15015G25KT CAVOK 20/14 Q1016'; // RF-HL-9, com número no texto
+    const textFor = (locale: Locale) => highlightsFor(raw, { locale }).find((h) => h.id === 'RF-HL-9')?.text ?? '';
+
+    expect(textFor('pt-BR')).toBe('Rajada de vento (até 25 kt).');
+    expect(textFor('en')).toBe('Wind gust (up to 25 kt).');
+    expect(textFor('es')).toBe('Racha de viento (hasta 25 kt).');
+    expect(new Set(LOCALES.map(textFor)).size).toBeGreaterThan(1);
+  });
+
+  it('RNF-GEN-7: idioma desconhecido não quebra — o motor cai no padrão', () => {
+    const hs = highlightsFor('METAR SBKP 040200Z 15015G25KT CAVOK 20/14 Q1016', { locale: 'tlh' as Locale });
+    expect(hs.find((h) => h.id === 'RF-HL-9')?.text).toBe('Rajada de vento (até 25 kt).');
   });
 
   it('RF-HL-21: limiares configuráveis têm valor padrão e justificativa', () => {
     for (const threshold of Object.values(HIGHLIGHT_CONFIG)) {
       expect(typeof threshold.value).toBe('number');
       expect(threshold.basis.length).toBeGreaterThan(0);
+    }
+  });
+
+  /**
+   * Guarda estrutural: o texto embutido na regra foi exatamente o que deixou o app metade em
+   * português. Se voltar, este teste acusa antes de virar tela torta.
+   */
+  it('RNF-HL-3: nenhuma regra embute o texto — toda `message` sai da tabela do idioma', () => {
+    const rulesPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/highlights/rules.ts');
+    const source = readFileSync(rulesPath, 'utf8');
+    const messageBodies = source
+      .split(/\bmessage:/)
+      .slice(1)
+      .map((chunk) => chunk.split(/\bbasis:/)[0] ?? '');
+
+    expect(messageBodies.length).toBe(allRules().length);
+    for (const body of messageBodies) {
+      expect(body, `message sem tabela de idioma: ${body.trim().slice(0, 60)}`).toContain('s.');
+      expect(body, `message com texto embutido: ${body.trim().slice(0, 60)}`).not.toMatch(/['"`]/);
     }
   });
 

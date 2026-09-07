@@ -4,7 +4,7 @@
  */
 
 import { resolveAirport, runwaysOf, isAmbiguous, type ResolveOptions } from '@metar/airports';
-import { enrich, evaluateHighlights, parseMetar } from '@metar/core';
+import { enrich, evaluateHighlights, parseMetar, resolveLocale } from '@metar/core';
 import { AllProvidersUnavailableError, NoReportAvailableError, type Gateway } from '@metar/gateway';
 import { buildViewModel } from '@metar/viewmodel';
 import {
@@ -82,13 +82,15 @@ export function createServices(deps: ServicesDeps): Services {
         ...(airport.elevationFt !== undefined ? { airportElevationFt: airport.elevationFt } : {}),
         runways,
       });
-      const highlights = evaluateHighlights(enriched);
+      // RNF-GEN-7 — o conteúdo do relatório sai no idioma das configurações, não só a casca.
+      const locale = resolveLocale((await deps.getSettings()).language);
+      const highlights = evaluateHighlights(enriched, { locale });
       const viewModel = buildViewModel(
         obs,
         enriched,
         highlights,
         { icao: airport.icao, name: airport.name, ...(airport.city !== undefined ? { city: airport.city } : {}), country: airport.country },
-        runway !== undefined ? { selectedRunway: runway } : {},
+        { locale, ...(runway !== undefined ? { selectedRunway: runway } : {}) },
       );
 
       return {

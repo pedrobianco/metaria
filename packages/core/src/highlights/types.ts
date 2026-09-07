@@ -1,6 +1,7 @@
 /** SDD-07 — tipos do motor de regras de destaque. */
 
 import type { EnrichedObservation } from '../enrich/types.ts';
+import type { HighlightStrings } from './strings.ts';
 
 export type Severity = 'INFO' | 'ATENCAO' | 'DESTAQUE';
 
@@ -30,11 +31,10 @@ export interface HighlightRule {
   icon: string;
   applies(o: EnrichedObservation): boolean;
   /**
-   * Texto final em pt-BR. A spec descreve isto como "chave i18n + parâmetros", mas não existe
-   * infraestrutura de i18n em nenhuma parte do código ainda (é trabalho de SDD-11) — igual a
-   * `validate.ts`, que já devolve mensagens de aviso prontas em português. Quando SDD-11 construir
-   * o catálogo de traduções, ele envolve esta camada; não faz sentido antecipar isso agora.
+   * RNF-GEN-7 — a regra decide *se* aplica e com quais números; o texto vem da tabela do idioma
+   * (`strings.ts`). Antes o texto era pt-BR embutido aqui, o que deixava o app metade em português
+   * e metade no idioma escolhido: só a casca (botões, telas) era traduzida.
    */
-  message(o: EnrichedObservation): string;
+  message(o: EnrichedObservation, strings: HighlightStrings): string;
   basis: string;
 }

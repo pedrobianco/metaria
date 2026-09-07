@@ -1,6 +1,6 @@
 /** SDD-11 — ViewModel. */
 
-import { enrich, evaluateHighlights, parseMetar } from '@metar/core';
+import { enrich, evaluateHighlights, parseMetar, LOCALES, type Locale } from '@metar/core';
 import { describe, expect, it } from 'vitest';
 import { buildViewModel } from '../src/index.ts';
 
@@ -69,6 +69,69 @@ describe('SDD-11 — buildViewModel', () => {
     if (typeof value === 'object' && value !== null) return Object.values(value).some(hasFunctionValue);
     return false;
   }
+
+  /**
+   * O bug que motivou isto: o idioma nunca chegava ao ViewModel, então o app ficava metade
+   * traduzido — só a casca (botões, telas) seguia a escolha, todo o conteúdo saía em pt-BR.
+   */
+  describe('RNF-GEN-7 — o conteúdo sai no idioma pedido', () => {
+    const RAW = 'METAR SBKP 040200Z 15015G25KT 4000 -RA BKN012 20/14 Q1016 NOSIG';
+
+    function vmIn(locale: Locale) {
+      const obs = parseMetar(RAW, { now: NOW });
+      const enriched = enrich(obs, { now: NOW });
+      return buildViewModel(obs, enriched, evaluateHighlights(enriched, { locale }), AIRPORT, { locale });
+    }
+
+    it('títulos de bloco, tokens e disclaimer seguem o idioma', () => {
+      const pt = vmIn('pt-BR');
+      const en = vmIn('en');
+
+      expect(pt.blocks.map((b) => b.title)).toContain('Vento');
+      expect(en.blocks.map((b) => b.title)).toContain('Wind');
+
+      expect(pt.decoded[0]?.explanation).toBe('tipo de informe');
+      expect(en.decoded[0]?.explanation).toBe('report type');
+
+      expect(pt.disclaimer).toContain('aptidão operacional');
+      expect(en.disclaimer).toContain('operational fitness');
+    });
+
+    it('o conteúdo do bloco também, não só o título', () => {
+      const weatherItems = (locale: Locale) => {
+        const b = vmIn(locale).blocks.find((x) => x.id === 'WEATHER');
+        return b !== undefined && 'items' in b ? b.items.join(' ') : '';
+      };
+      expect(weatherItems('pt-BR')).toContain('chuva');
+      expect(weatherItems('en')).toContain('rain');
+      expect(weatherItems('es')).toContain('lluvia');
+    });
+
+    it('os destaques vêm no mesmo idioma que o resto', () => {
+      expect(vmIn('en').highlights.map((h) => h.text).join(' ')).toContain('gust');
+      expect(vmIn('pt-BR').highlights.map((h) => h.text).join(' ')).toContain('Rajada');
+    });
+
+    it('nenhum idioma deixa texto vazio ou indefinido em nenhum bloco', () => {
+      for (const locale of LOCALES) {
+        const vm = vmIn(locale);
+        for (const b of vm.blocks) {
+          expect(b.title.length, `${locale} / ${b.id}`).toBeGreaterThan(0);
+          if ('primary' in b) expect(b.primary.length, `${locale} / ${b.id}`).toBeGreaterThan(0);
+        }
+        for (const d of vm.decoded) expect(d.explanation.length, `${locale} / ${d.token}`).toBeGreaterThan(0);
+        expect(vm.disclaimer.length).toBeGreaterThan(0);
+        expect(vm.attribution.length).toBe(3);
+      }
+    });
+
+    it('sem locale, continua pt-BR — o padrão do projeto', () => {
+      const obs = parseMetar(RAW, { now: NOW });
+      const enriched = enrich(obs, { now: NOW });
+      const vm = buildViewModel(obs, enriched, [], AIRPORT);
+      expect(vm.blocks.map((b) => b.title)).toContain('Vento');
+    });
+  });
 
   it('RNF-VM-1: o ViewModel é serializável — round-trip JSON idêntico e nenhuma função em nenhum nível', () => {
     const vm = vmFor('METAR SBKP 040200Z 15015G25KT 4000 -RA BKN012 20/14 Q1016 WS ALL RWY NOSIG');

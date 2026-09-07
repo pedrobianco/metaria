@@ -107,6 +107,25 @@ describe('SDD-10 — services.getReport', () => {
     await expect(services.getReport('SBKP')).rejects.toBeInstanceOf(TypeError);
   });
 
+  it('RNF-GEN-7: o idioma das configurações chega ao conteúdo do relatório, não só à casca', async () => {
+    const gateway = fakeGateway(async () => ({ report: { icao: 'SBKP', raw: RAW, receivedAtUtc: new Date().toISOString(), provider: 'awc', fromCache: false, ageMinutes: 0 }, offline: false }));
+    const servicesIn = (language: Settings['language']) =>
+      createServices({
+        gateway,
+        isOnline: async () => true,
+        airportIndexGeneratedAt: '2026-09-06T00:00:00.000Z',
+        appVersion: '0.1.0-test',
+        getSettings: async () => ({ ...SETTINGS, language }),
+      });
+
+    const pt = await servicesIn('pt-BR').getReport('SBKP');
+    const en = await servicesIn('en').getReport('SBKP');
+
+    expect(pt.viewModel.blocks.map((b) => b.title)).toContain('Vento');
+    expect(en.viewModel.blocks.map((b) => b.title)).toContain('Wind');
+    expect(en.viewModel.highlights.map((h) => h.text).join(' ')).not.toContain('Rajada');
+  });
+
   it('runway selecionado é propagado ao ViewModel', async () => {
     const services = makeServices(fakeGateway(async () => ({ report: { icao: 'SBKP', raw: RAW, receivedAtUtc: new Date().toISOString(), provider: 'awc', fromCache: false, ageMinutes: 0 }, offline: false })));
     const result = await services.getReport('SBKP', '33');

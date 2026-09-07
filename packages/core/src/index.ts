@@ -1,6 +1,7 @@
 /** @metar/core — parser METAR normativo. Puro, sem I/O (RNF-GEN-1). */
 
 export * from './types.ts';
+export * from './i18n.ts';
 export * from './normalize.ts';
 export * from './tokenizer.ts';
 export * from './reader.ts';

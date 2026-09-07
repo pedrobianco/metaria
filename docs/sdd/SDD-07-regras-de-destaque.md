@@ -14,7 +14,8 @@ export interface HighlightRule {
 ```
 
 - `RNF-HL-1` Toda regra declara `basis`. Limiar sem base normativa é rotulado como convenção do produto e fica em arquivo de configuração.
-- `RNF-HL-2` **Linguagem descritiva apenas.** Proibido qualquer texto que afirme ou negue aptidão operacional. `RNF-GEN-6`
+- `RNF-HL-2` **Linguagem descritiva apenas.** Proibido qualquer texto que afirme ou negue aptidão operacional, **em todos os idiomas** — o teste de catálogo (`CA-HL-1`) varre os quatro. `RNF-GEN-6`
+- `RNF-HL-3` A regra decide *se* aplica e com quais números; o texto vem da tabela do idioma (`highlights/strings.ts`), nunca embutido na regra. `RNF-GEN-7`
 
 ## Conjunto v1
 

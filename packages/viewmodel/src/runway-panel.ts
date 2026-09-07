@@ -1,10 +1,13 @@
 /** SDD-11 (RF-UI-2, RF-UI-6) — painel de pista: proa/cauda, cruzado com lado, rajada, faixa de variação. */
 
 import type { EnrichedObservation, RunwayWindComponent } from '@metar/core';
+import type { ViewModelStrings } from './strings.ts';
 import type { RunwayComponentView, RunwayPanel } from './types.ts';
 
-function toView(c: RunwayWindComponent): RunwayComponentView {
+function toView(c: RunwayWindComponent, s: ViewModelStrings): RunwayComponentView {
   const headwind = c.headwind ?? 0;
+  // `headwindLabel`/`crosswindSide` são códigos, não texto de tela: a interface já os traduz
+  // (RunwayPanel.tsx). Só as linhas de prosa abaixo precisam sair no idioma escolhido.
   const view: RunwayComponentView = {
     ident: c.runwayIdent,
     headwindLabel: headwind < 0 ? 'cauda' : 'proa',
@@ -15,10 +18,15 @@ function toView(c: RunwayWindComponent): RunwayComponentView {
   };
   if (c.gust !== undefined) {
     const g = c.gust;
-    view.gustLine = `rajada: ${g.headwind < 0 ? 'cauda' : 'proa'} ${Math.round(Math.abs(g.headwind))} kt / cruzado ${Math.round(g.crosswind)} kt pela ${g.side === 'LEFT' ? 'esquerda' : 'direita'}`;
+    view.gustLine = s.gustLine(
+      g.headwind < 0 ? s.headwindLabel.cauda : s.headwindLabel.proa,
+      Math.round(Math.abs(g.headwind)),
+      Math.round(g.crosswind),
+      g.side === 'LEFT' ? s.sideLeft : s.sideRight,
+    );
   }
   if (c.variationRange !== undefined) {
-    view.variationLine = `cruzado entre ${Math.round(c.variationRange.minCrosswindKt)} kt e ${Math.round(c.variationRange.maxCrosswindKt)} kt com a variação do vento`;
+    view.variationLine = s.variationLine(Math.round(c.variationRange.minCrosswindKt), Math.round(c.variationRange.maxCrosswindKt));
   }
   return view;
 }
@@ -30,13 +38,13 @@ function suggestBest(components: readonly RunwayWindComponent[]): string | undef
   return best?.runwayIdent;
 }
 
-export function buildRunwayPanel(e: EnrichedObservation, selectedIdent?: string): RunwayPanel | null {
+export function buildRunwayPanel(e: EnrichedObservation, s: ViewModelStrings, selectedIdent?: string): RunwayPanel | null {
   if (e.runwayComponents.length === 0) return null;
   const suggested = suggestBest(e.runwayComponents);
   const selected = selectedIdent ?? suggested ?? e.runwayComponents[0]!.runwayIdent;
   return {
     selected,
     ...(suggested !== undefined ? { suggestedIdent: suggested } : {}),
-    components: e.runwayComponents.map(toView),
+    components: e.runwayComponents.map((c) => toView(c, s)),
   };
 }

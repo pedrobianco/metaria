@@ -54,7 +54,7 @@ export type Block =
 | `RF-UI-8` | Tela de **Configurações**: idioma, tema, chave da REDEMET, limiar de vento cruzado, aeroporto inicial. Escreve via `settings:set`. |
 | `RF-UI-9` | Tela **Sobre**: versão, data do build, data do índice de aeroportos, atribuições e aviso de escopo. `RF-PKG-13` |
 | `RF-UI-10` | Botão de atualizar o informe manualmente, respeitando o cache de 60 s. |
-| `RNF-UI-1` | pt-BR padrão, en-US disponível; nenhuma string embutida no componente. |
+| `RNF-UI-1` | pt-BR padrão, en/es/pt-PT disponíveis; nenhuma string embutida no componente **nem no ViewModel** — `buildViewModel` recebe `locale` e monta todo o texto a partir de `viewmodel/strings.ts` (`RNF-GEN-7`). Trocar o idioma recarrega o informe, porque o conteúdo é montado no processo principal. |
 | `RNF-UI-2` | Destaques com ícone **e** texto; contraste AA; navegação por teclado; foco visível. |
 | `RNF-UI-3` | Quatro estados distintos na tela: aeroporto não encontrado · sem METAR · provedores indisponíveis (dado antigo) · **offline**. |
 | `RNF-UI-4` | Tema claro e escuro, com opção "seguir o sistema" via `nativeTheme`. |

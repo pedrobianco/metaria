@@ -30,7 +30,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'VISIBILIDADE',
     icon: 'visibility',
     applies: (o) => o.visibilityMeters !== undefined && o.visibilityMeters < CFG.visibilidadeReduzidaM.value,
-    message: (o) => `Visibilidade reduzida (${Math.round(o.visibilityMeters!)} m).`,
+    message: (o, s) => s.visibilityReduced(Math.round(o.visibilityMeters!)),
     basis: CFG.visibilidadeReduzidaM.basis,
   },
   {
@@ -41,10 +41,10 @@ export const RULES: readonly HighlightRule[] = [
     applies: (o) =>
       (o.visibilityMeters !== undefined && o.visibilityMeters < CFG.visibilidadeMuitoBaixaM.value) ||
       o.source.rvr.length > 0,
-    message: (o) =>
+    message: (o, s) =>
       o.visibilityMeters !== undefined && o.visibilityMeters < CFG.visibilidadeMuitoBaixaM.value
-        ? `Visibilidade muito baixa (${Math.round(o.visibilityMeters)} m).`
-        : 'Visibilidade muito baixa — alcance visual de pista informado.',
+        ? s.visibilityVeryLow(Math.round(o.visibilityMeters))
+        : s.visibilityVeryLowRvr,
     basis: 'ICA 3.2.8.14 / 3.2.7.1',
   },
   {
@@ -53,7 +53,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'TETO',
     icon: 'cloud',
     applies: (o) => o.ceiling !== undefined && o.ceiling.baseFt < CFG.tetoBaixoFt.value,
-    message: (o) => `Teto baixo (${Math.round(o.ceiling!.baseFt)} ft).`,
+    message: (o, s) => s.lowCeiling(Math.round(o.ceiling!.baseFt)),
     basis: CFG.tetoBaixoFt.basis,
   },
   {
@@ -65,7 +65,7 @@ export const RULES: readonly HighlightRule[] = [
       o.source.clouds.some(
         (l) => (isPresent(l.baseFt) && l.baseFt < CFG.nuvemSignificativaFt.value) || l.type === 'CB' || l.type === 'TCU',
       ),
-    message: () => 'Nuvem de significado operacional relatada.',
+    message: (_o, s) => s.significantCloud,
     basis: CFG.nuvemSignificativaFt.basis,
   },
   {
@@ -74,7 +74,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'CONVECCAO',
     icon: 'storm',
     applies: (o) => o.source.weather.some((g) => g.descriptor === 'TS'),
-    message: () => 'Trovoada relatada.',
+    message: (_o, s) => s.thunderstorm,
     basis: 'ICA 3.2.8.8',
   },
   {
@@ -83,7 +83,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'CONVECCAO',
     icon: 'cloud-storm',
     applies: (o) => o.hasConvectiveCloud,
-    message: () => 'Nuvem convectiva (CB ou TCU) relatada.',
+    message: (_o, s) => s.convectiveCloud,
     basis: 'ICA 3.2.9.1.3.1',
   },
   {
@@ -92,7 +92,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'PRECIPITACAO',
     icon: 'rain',
     applies: (o) => o.source.weather.some((g) => g.intensity === 'HEAVY' && g.phenomena.some((p) => PRECIPITATION.has(p))),
-    message: () => 'Precipitação forte relatada.',
+    message: (_o, s) => s.heavyPrecipitation,
     basis: 'ICA 3.2.8.4',
   },
   {
@@ -101,7 +101,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'PRECIPITACAO',
     icon: 'snowflake',
     applies: (o) => o.source.weather.some((g) => g.descriptor === 'FZ'),
-    message: () => 'Precipitação ou nevoeiro congelante relatado.',
+    message: (_o, s) => s.freezing,
     basis: 'ICA 3.2.8.9',
   },
   {
@@ -110,7 +110,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'VENTO',
     icon: 'wind',
     applies: (o) => o.source.wind?.gust !== undefined,
-    message: (o) => `Rajada de vento (até ${o.source.wind!.gust} kt).`,
+    message: (o, s) => s.windGust(o.source.wind!.gust!),
     basis: 'ICA 3.2.5.5',
   },
   {
@@ -119,7 +119,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'PISTA',
     icon: 'wind-crosswind',
     applies: (o) => o.runwayComponents.some((c) => c.crosswind >= CFG.ventoCruzadoSignificativoKt.value),
-    message: () => 'Componente de vento cruzado significativo em ao menos uma pista.',
+    message: (_o, s) => s.crosswind,
     basis: CFG.ventoCruzadoSignificativoKt.basis,
   },
   {
@@ -128,7 +128,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'PISTA',
     icon: 'wind-tailwind',
     applies: (o) => o.runwayComponents.some((c) => c.headwind !== undefined && c.headwind < 0),
-    message: () => 'Componente de vento de cauda em ao menos uma pista.',
+    message: (_o, s) => s.tailwind,
     basis: 'derivado (RF-ENR-11)',
   },
   {
@@ -137,7 +137,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'VENTO',
     icon: 'wind-shear',
     applies: (o) => o.source.supplementary.windShear !== undefined,
-    message: () => 'Cortante do vento relatada.',
+    message: (_o, s) => s.windShear,
     basis: 'ICA 3.2.13.3',
   },
   {
@@ -146,7 +146,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'TETO',
     icon: 'eye-off',
     applies: (o) => o.source.verticalVisibilityFt !== undefined,
-    message: () => 'Visibilidade vertical relatada (teto indeterminável).',
+    message: (_o, s) => s.verticalVisibility,
     basis: 'ICA 3.2.9.2',
   },
   {
@@ -155,7 +155,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'INFORME',
     icon: 'clock',
     applies: (o) => o.stale,
-    message: (o) => `Informe com ${Math.round(o.ageMinutes ?? 0)} min — o METAR é horário.`,
+    message: (o, s) => s.staleReport(Math.round(o.ageMinutes ?? 0)),
     basis: 'METAR é horário',
   },
   {
@@ -164,7 +164,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'INFORME',
     icon: 'robot',
     applies: (o) => o.source.modifiers.automated,
-    message: () => 'Informe gerado por estação automática.',
+    message: (_o, s) => s.automated,
     basis: 'ICA 3.2.4',
   },
   {
@@ -173,7 +173,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'INFORME',
     icon: 'edit',
     applies: (o) => o.source.modifiers.corrected,
-    message: () => 'Informe corrigido.',
+    message: (_o, s) => s.corrected,
     basis: 'ICA 3.2 NOTA 3',
   },
   {
@@ -182,7 +182,7 @@ export const RULES: readonly HighlightRule[] = [
     category: 'INFORME',
     icon: 'question-mark',
     applies: (o) => hasUnknownField(o),
-    message: () => 'Um ou mais campos do informe estão indeterminados no sensor.',
+    message: (_o, s) => s.unknownFields,
     basis: 'ICA 3.2.4',
   },
 ];
@@ -194,6 +194,6 @@ export const COMBINED_CONDITIONS_RULE: HighlightRule = {
   category: 'INFORME',
   icon: 'alert-triangle',
   applies: () => false, // avaliada à parte pelo motor (evaluateHighlights), nunca por si só
-  message: () => 'Condições combinadas — vários pontos de atenção ao mesmo tempo.',
+  message: (_o, s) => s.combinedConditions,
   basis: 'composição',
 };

@@ -56,7 +56,7 @@ Todo commit referencia ao menos um ID. Todo teste nomeia o ID que cobre.
 - `RNF-GEN-4` Toda derivação é rotulada como derivada; nenhum valor calculado se confunde com valor lido.
 - `RNF-GEN-5` O texto bruto do informe é preservado integralmente e sempre acessível.
 - `RNF-GEN-6` Nenhuma mensagem ao usuário afirma aptidão operacional. Linguagem descritiva apenas.
-- `RNF-GEN-7` Idioma padrão pt-BR; toda string de interface vem de arquivo de tradução.
+- `RNF-GEN-7` Idioma padrão pt-BR; toda string de interface vem de arquivo de tradução — **inclusive o conteúdo do informe**, não só a casca. Os textos de destaque (`core/highlights/strings.ts`) e todo o texto do ViewModel (`viewmodel/strings.ts`) saem no idioma escolhido; `services.getReport` repassa `settings.language` para as duas camadas. Idioma desconhecido cai no padrão em vez de quebrar.
 
 ## Stack
 

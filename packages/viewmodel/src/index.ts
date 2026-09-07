@@ -1,47 +1,37 @@
 /** @metar/viewmodel — NormalizedObservation + EnrichedObservation + destaques → WeatherViewModel (SDD-11). */
 
-import type { EnrichedObservation, Highlight, NormalizedObservation } from '@metar/core';
+import { DEFAULT_LOCALE, type EnrichedObservation, type Highlight, type Locale, type NormalizedObservation } from '@metar/core';
 import { buildBlocks } from './blocks.ts';
 import { decodeTokens } from './decode-tokens.ts';
 import { buildRunwayPanel } from './runway-panel.ts';
+import { viewModelStringsFor, type ViewModelStrings } from './strings.ts';
 import type { WeatherViewModel } from './types.ts';
 
 export * from './types.ts';
 export { buildBlocks } from './blocks.ts';
 export { decodeTokens } from './decode-tokens.ts';
 export { buildRunwayPanel } from './runway-panel.ts';
-
-const ATTRIBUTION = [
-  'NOAA / Aviation Weather Center',
-  'DECEA / REDEMET',
-  'OurAirports (domínio público, sem garantia de exatidão)',
-];
-
-/** RF-VM-6 / RNF-GEN-6 — constante, sempre presente, nunca afirma aptidão operacional. */
-const DISCLAIMER =
-  'O Metaria descreve as condições relatadas no METAR. Não calcula desempenho, não compara ' +
-  'com limites de aeronave e não avalia aptidão operacional.';
+export { viewModelStringsFor, type ViewModelStrings } from './strings.ts';
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-function observedLabel(obs: NormalizedObservation): string {
+function observedLabel(obs: NormalizedObservation, s: ViewModelStrings): string {
   const at = obs.observedAt;
-  if (at === undefined) return 'instante não determinado (informe truncado)';
+  if (at === undefined) return s.observedAtUnknown;
   if (at.resolvedUtc !== undefined) {
     const d = new Date(at.resolvedUtc);
     return `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())} UTC`;
   }
-  return `dia ${at.dayOfMonth}, ${pad2(at.hourUtc)}:${pad2(at.minuteUtc)} UTC (data aproximada)`;
+  return s.observedApproximate(at.dayOfMonth, pad2(at.hourUtc), pad2(at.minuteUtc));
 }
 
-function ageLabel(ageMinutes: number | undefined): string {
-  if (ageMinutes === undefined) return 'idade desconhecida';
+function ageLabel(ageMinutes: number | undefined, s: ViewModelStrings): string {
+  if (ageMinutes === undefined) return s.ageUnknown;
   const rounded = Math.round(ageMinutes);
-  if (rounded < 1) return 'agora mesmo';
-  if (rounded === 1) return 'há 1 min';
-  return `há ${rounded} min`;
+  if (rounded < 1) return s.ageJustNow;
+  return s.ageMinutes(rounded);
 }
 
 function badgesOf(obs: NormalizedObservation): WeatherViewModel['header']['badges'] {
@@ -60,30 +50,35 @@ export interface AirportInfo {
   country: string;
 }
 
+/**
+ * RNF-GEN-7 — todo texto sai no idioma pedido; sem `locale`, pt-BR. Os destaques já chegam
+ * prontos de `evaluateHighlights`, que recebe o mesmo idioma (SDD-07).
+ */
 export function buildViewModel(
   obs: NormalizedObservation,
   enriched: EnrichedObservation,
   highlights: readonly Highlight[],
   airport: AirportInfo,
-  opts: { selectedRunway?: string } = {},
+  opts: { selectedRunway?: string; locale?: Locale } = {},
 ): WeatherViewModel {
+  const s = viewModelStringsFor(opts.locale ?? DEFAULT_LOCALE);
   return {
     header: {
       icao: airport.icao,
       name: airport.name,
       ...(airport.city !== undefined ? { city: airport.city } : {}),
       country: airport.country,
-      observedLabel: observedLabel(obs),
-      ageLabel: ageLabel(enriched.ageMinutes),
+      observedLabel: observedLabel(obs, s),
+      ageLabel: ageLabel(enriched.ageMinutes, s),
       stale: enriched.stale,
       badges: badgesOf(obs),
       raw: obs.raw,
     },
     highlights: highlights.map((h) => ({ id: h.id, severity: h.severity, icon: h.icon, text: h.text })),
-    blocks: buildBlocks(obs, enriched),
-    runway: buildRunwayPanel(enriched, opts.selectedRunway),
-    decoded: decodeTokens(obs.raw, obs.diagnostics),
-    attribution: ATTRIBUTION,
-    disclaimer: DISCLAIMER,
+    blocks: buildBlocks(obs, enriched, s),
+    runway: buildRunwayPanel(enriched, s, opts.selectedRunway),
+    decoded: decodeTokens(obs.raw, obs.diagnostics, s),
+    attribution: [...s.attribution],
+    disclaimer: s.disclaimer,
   };
 }

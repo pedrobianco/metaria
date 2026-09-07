@@ -4,11 +4,13 @@
  */
 
 import type { ResolvedAirport } from '@metar/airports';
+import type { Locale } from '@metar/core';
 import type { Block, DecodedToken, RunwayPanel, Severity, ViewModelHighlight, WeatherViewModel } from '@metar/viewmodel';
 
 // Reexportado de propósito: RNF-REP-1 proíbe `web` de importar `@metar/viewmodel` direto —
-// só pode enxergar tipos através daqui.
-export type { Block, DecodedToken, RunwayPanel, Severity, ViewModelHighlight, WeatherViewModel, ResolvedAirport };
+// só pode enxergar tipos através daqui. `Locale` vem do `core` (RNF-GEN-7): um único lugar
+// define quais idiomas existem, senão main e renderer divergem sem ninguém perceber.
+export type { Block, DecodedToken, Locale, RunwayPanel, Severity, ViewModelHighlight, WeatherViewModel, ResolvedAirport };
 
 /** RF-IPC-6 — os únicos códigos de erro que atravessam o IPC. */
 export type IpcErrorCode =
@@ -46,7 +48,7 @@ export interface ReportMeta {
 }
 
 export interface Settings {
-  language: 'en' | 'es' | 'pt-PT' | 'pt-BR';
+  language: Locale;
   theme: 'system' | 'light' | 'dark';
   redemetApiKey?: string;
   /** RF-HL-10 */

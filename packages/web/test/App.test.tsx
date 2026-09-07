@@ -223,6 +223,49 @@ describe('SDD-11 — RF-UI-8: tela de Configurações', () => {
     await waitFor(() => expect(setSettings).toHaveBeenCalledWith(expect.objectContaining({ crosswindHighlightKt: 20 })));
   });
 
+  it('RNF-GEN-7: trocar o idioma recarrega o relatório — o conteúdo é montado no processo principal', async () => {
+    const getReport = vi.fn().mockResolvedValue(fullReport());
+    window.metar = makeBridge({
+      async searchAirports(q) {
+        return { query: q, ambiguous: false, results: [SBKP] };
+      },
+      getReport,
+      async setSettings(patch: Partial<Settings>) {
+        return { language: 'pt-BR', theme: 'system', crosswindHighlightKt: 15, ...patch };
+      },
+    });
+    render(<App />);
+    await typeSearch('SBKP');
+    await waitFor(() => expect(screen.getByText(/Viracopos International Airport/)).toBeInTheDocument());
+    expect(getReport).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações' }));
+    fireEvent.change(screen.getByLabelText('Idioma'), { target: { value: 'en' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(getReport).toHaveBeenCalledTimes(2));
+  });
+
+  it('mudar só o tema não recarrega o relatório — nada do conteúdo depende dele', async () => {
+    const getReport = vi.fn().mockResolvedValue(fullReport());
+    window.metar = makeBridge({
+      async searchAirports(q) {
+        return { query: q, ambiguous: false, results: [SBKP] };
+      },
+      getReport,
+    });
+    render(<App />);
+    await typeSearch('SBKP');
+    await waitFor(() => expect(screen.getByText(/Viracopos International Airport/)).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações' }));
+    fireEvent.change(screen.getByLabelText('Tema'), { target: { value: 'dark' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(screen.queryByText('Configurações')).not.toBeInTheDocument());
+    expect(getReport).toHaveBeenCalledTimes(1);
+  });
+
   it('botão Fechar dispensa a tela sem salvar', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Configurações' }));

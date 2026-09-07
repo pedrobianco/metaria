@@ -217,7 +217,17 @@ export default function App() {
           t={t}
           settings={settings}
           onSave={(patch) => {
-            window.metar.setSettings(patch).then(setSettingsState).catch(() => undefined);
+            window.metar
+              .setSettings(patch)
+              .then((saved) => {
+                setSettingsState(saved);
+                // RNF-GEN-7 — o conteúdo do relatório (blocos, destaques, tokens) é montado no
+                // processo principal no idioma das configurações. Trocar de idioma sem recarregar
+                // deixaria a tela metade traduzida até a próxima busca. Compara com o idioma
+                // anterior porque o painel envia o rascunho inteiro, não só o que mudou.
+                if (saved.language !== settings.language && icao !== undefined) loadReport(icao, selectedRunway);
+              })
+              .catch(() => undefined);
             setShowSettings(false);
           }}
           onClose={() => setShowSettings(false)}
