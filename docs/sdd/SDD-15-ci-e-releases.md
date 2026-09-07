@@ -74,7 +74,8 @@ Dispara em `push` de tag `v*`.
   - `SHA256SUMS.txt` com o digest dos dois
 - `RF-REL-11` O corpo da Release traz: a seção correspondente do `CHANGELOG.md`, os checksums, e o **aviso do SmartScreen** (`DEC-7`, `RF-PKG-8`) — que o executável não é assinado e o Windows vai alertar na primeira execução.
 - `RF-REL-12` Tag contendo `-rc`, `-beta` ou `-alpha` publica como **pre-release**; as demais como release normal.
-- `RF-REL-13` A Release é criada como **rascunho** e publicada manualmente, para que o autor confira os artefatos antes de expor. *(Revisitar quando houver assinatura de código.)*
+- `RF-REL-13` A Release é **publicada automaticamente** quando o job passa. O que protege a publicação não é revisão humana, e sim os portões do próprio job: `npm test` (`RF-REL-9`), a conferência de tamanho (`RNF-PKG-2`) e a checagem de que os três artefatos e as notas existem antes de publicar (`RF-REL-10`) — build quebrado reprova o job em vez de expor release vazia.
+  > Até 06/09/2026 a release nascia como rascunho, para o autor conferir à mão. Trocado depois que o workflow rodou inteiro pela primeira vez e os portões acima passaram a existir: o rascunho era a rede de segurança enquanto o pipeline não tinha nenhuma. O aviso do SmartScreen no corpo (`RF-REL-11`) continua sendo o que informa o usuário sobre o executável não assinado (`DEC-7`).
 - `RF-REL-14` Permissões: `contents: write` **apenas** no job de release. O `GITHUB_TOKEN` padrão basta; nenhum PAT.
 - `RNF-REL-1` Nenhum segredo no repositório. Quando houver certificado (`RF-PKG-9`), entra como *secret* do GitHub e é injetado por variável de ambiente.
 - `RNF-REL-2` `RNF-PKG-2` é verificado no job: instalador ≤ 150 MB, app instalado ≤ 400 MB.
@@ -115,7 +116,7 @@ jobs:
         run: npm run build-release-notes -- "${GITHUB_REF_NAME#v}" dist/SHA256SUMS.txt release-notes.md
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true                               # RF-REL-13
+          draft: false                              # RF-REL-13
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') }}
           body_path: release-notes.md                # RF-REL-11
           files: |

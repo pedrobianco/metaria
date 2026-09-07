@@ -262,12 +262,20 @@ describe('SDD-15 — release.yml', () => {
     expect(releaseYml()).toMatch(/prerelease:.*-rc.*-beta.*-alpha/);
   });
 
-  it('RF-REL-13: a release é criada como rascunho (draft)', () => {
-    expect(releaseYml()).toMatch(/draft:\s*true/);
+  it('RF-REL-13: a release é publicada automaticamente quando o job passa', () => {
+    expect(releaseYml()).toMatch(/draft:\s*false/);
   });
 
+  /**
+   * Sem rascunho, não há revisão humana entre o build e a exposição pública — estes portões
+   * passam a ser a única rede. Se algum sair daqui, RF-REL-13 precisa voltar a ser rascunho.
+   */
   it('RF-REL-10: publicar sem os binários falha o job em vez de sair release vazia', () => {
-    expect(releaseYml()).toMatch(/fail_on_unmatched_files:\s*true/);
+    const text = releaseYml();
+    expect(text).toMatch(/fail_on_unmatched_files:\s*true/);
+    expect(text).toContain('test -s release-notes.md'); // notas vazias reprovam antes de publicar
+    expect(text).toContain('check-package-size'); // RNF-PKG-2
+    expect(text).toContain('npm test'); // RF-REL-9
   });
 
   it('RF-REL-14: permissão contents: write só no job de release', () => {

@@ -53,7 +53,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true # RF-REL-13
+          draft: false # RF-REL-13 — publica direto; os portões acima é que protegem
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
           body_path: release-notes.md
           fail_on_unmatched_files: true # RF-REL-10 — nunca publicar release sem os .exe
