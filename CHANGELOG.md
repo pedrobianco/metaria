@@ -5,6 +5,17 @@ Versionamento conforme [SemVer](https://semver.org/lang/pt-BR/). Ver [SDD-15](do
 
 Cada entrada registra a fase do [SDD-13](docs/sdd/SDD-13-repositorio-e-execucao.md) concluída e os requisitos entregues.
 
+## [0.2.3] — 2026-09-06
+
+### Adicionado
+
+- **Botão de atualizar** no aviso de versão nova (`RF-REL-19..22`). Baixa o instalador da release, confere o SHA-256 contra o `SHA256SUMS.txt` da mesma release, abre o instalador e fecha o app. Continua sem nada automático: o download parte de clique (`DEC-8`, revisado na spec). Falhando, mostra o erro e mantém o link para baixar à mão.
+  > É integridade, não autenticidade: pega download corrompido, não release comprometida. Enquanto não houver assinatura de código (`DEC-7`), a autenticidade vem do HTTPS ao GitHub.
+
+### Alterado
+
+- A lista fechada de canais IPC (`RF-IPC-2`) foi de 6 para 7 métodos, com `update:download` — **sem argumento** de propósito, para o renderer não conseguir pedir download de endereço arbitrário. `CA-IPC-1` acompanhou.
+
 ## [0.2.2] — 2026-09-06
 
 ### Corrigido
