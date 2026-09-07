@@ -5,7 +5,7 @@ Versionamento conforme [SemVer](https://semver.org/lang/pt-BR/). Ver [SDD-15](do
 
 Cada entrada registra a fase do [SDD-13](docs/sdd/SDD-13-repositorio-e-execucao.md) concluída e os requisitos entregues.
 
-## [Não lançado]
+## [0.2.2] — 2026-09-06
 
 ### Corrigido
 
