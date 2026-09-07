@@ -5,6 +5,16 @@ Versionamento conforme [SemVer](https://semver.org/lang/pt-BR/). Ver [SDD-15](do
 
 Cada entrada registra a fase do [SDD-13](docs/sdd/SDD-13-repositorio-e-execucao.md) concluída e os requisitos entregues.
 
+## [Não lançado]
+
+### Alterado
+
+- A GitHub Release passa a ser **publicada automaticamente** quando o job passa, em vez de nascer como rascunho (`RF-REL-13`). Quem protege a publicação são os portões do próprio job: suíte de testes (`RF-REL-9`), conferência de tamanho (`RNF-PKG-2`) e checagem de que os três artefatos e as notas existem antes de publicar (`RF-REL-10`).
+
+### Corrigido
+
+- Release sem binário para anexar agora reprova o job em vez de publicar uma release vazia (`RF-REL-10`, `fail_on_unmatched_files`).
+
 ## [0.2.0] — 2026-09-06
 
 Fases **F4 a F11** concluídas: parser validado sobre corpus real, diretório de aeroportos, enrichment, destaques, gateway de provedores, processo principal com IPC, interface e empacotamento `.exe` com workflow de release.
