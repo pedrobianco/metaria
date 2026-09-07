@@ -5,7 +5,7 @@ directories:
   buildResources: build
 # RF-PKG-5 — o índice de aeroportos vai embarcado; RF-PKG-4 — dist/ fora do git.
 # Desktop roda a partir do .ts fonte (o Node do próprio Electron apaga os tipos em tempo de
-# execução — confirmado empiricamente; ver HANDOFF.md), então só o desktop precisa de um "out/"
+# execução — confirmado empiricamente), então só o desktop precisa de um "out/"
 # compilado (RF-CI/RF-PKG não exigem compilar o resto).
 #
 # @metar/* precisa virar node_modules/@metar/<pacote> DENTRO do asar (não em extraResources —

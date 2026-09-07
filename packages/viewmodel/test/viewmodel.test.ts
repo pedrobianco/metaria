@@ -18,7 +18,7 @@ describe('SDD-11 — buildViewModel', () => {
   it('RF-VM-1 / RF-VM-2: CAVOK produz WIND, VISIBILITY, TEMPERATURE, HUMIDITY, PRESSURE — nenhum WEATHER', () => {
     // Nota: a spec (CA-VM-1) lista também CEILING para este caso, mas CAVOK não deixa nenhum
     // dado do qual derivar teto (RF-ENR-1 pede BKN/OVC ou visibilidade vertical, nenhum dos dois
-    // presente) — sem um valor real, RF-VM-2 corretamente omite o bloco. Ver HANDOFF.md.
+    // presente) — sem um valor real, RF-VM-2 corretamente omite o bloco.
     const vm = vmFor('METAR SBKP 040200Z 10006KT CAVOK 20/14 Q1016');
     const ids = vm.blocks.map((b) => b.id);
     expect(ids).toEqual(['WIND', 'VISIBILITY', 'TEMPERATURE', 'HUMIDITY', 'PRESSURE']);

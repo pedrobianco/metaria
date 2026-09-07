@@ -98,8 +98,7 @@ describe('SDD-15 — workflow de CI', () => {
     // roda só localmente: o corpus é gitignorado (fixtures/corpus/*.txt,
     // RNF-TST-2) e RNF-CI-1 proíbe o CI de acessar rede além do npm — hoje
     // não há como ligar as duas coisas sem infringir uma delas. Precisa de
-    // um mecanismo de cache (ex.: actions/cache) para fechar essa lacuna;
-    // ver HANDOFF.md.
+    // um mecanismo de cache (ex.: actions/cache) para fechar essa lacuna.
   });
 
   it('RF-CI-4: concurrency cancela o push anterior', () => {

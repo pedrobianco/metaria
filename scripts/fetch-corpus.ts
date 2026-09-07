@@ -4,7 +4,7 @@
  *
  * A API `https://aviationweather.gov/api/data/metar?format=raw` limita cada
  * resposta a ~400 linhas, qualquer que seja a combinação de `ids` e `hours`
- * — verificado empiricamente em 06/09/2026 (ver HANDOFF.md §6, item 8).
+ * — verificado empiricamente em 06/09/2026.
  * Por isso o script consulta muitos lotes pequenos de estações em vez de
  * uma única consulta ampla, o que também evita truncamento silencioso.
  *
@@ -189,7 +189,7 @@ async function main(): Promise<void> {
     truncatedBatches,
     notes:
       'A API AWC limita cada resposta a ~400 linhas independente de ids/hours ' +
-      '(achado de 06/09/2026, HANDOFF.md §6 item 8). O corpus é a união de muitos ' +
+      '(achado de 06/09/2026). O corpus é a união de muitos ' +
       'lotes pequenos, exatamente para evitar esse truncamento.',
   };
   await writeFile(path.join(CORPUS_DIR, `${date}.meta.json`), `${JSON.stringify(meta, null, 2)}\n`, 'utf8');

@@ -10,7 +10,6 @@ METAR SBKP 040200Z 10006KT CAVOK 20/14 Q1016
 
 em vento com componentes por pista, visibilidade, teto, temperatura, ponto de orvalho, QNH e destaques de condições — sem você precisar decorar o código.
 
-> **Retomando o projeto em outra máquina?** Comece por **[HANDOFF.md](HANDOFF.md)**.
 
 ---
 
