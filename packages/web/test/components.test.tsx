@@ -179,6 +179,7 @@ describe('SDD-11 — RNF-UI-6 / RNF-UI-2: navegação por teclado (elementos nat
       getStatus: async () => ({ version: 'x', buildDateUtc: 'x', online: true, providers: [], airportIndexGeneratedAt: 'x' }),
       getSettings: async () => ({ language: 'pt-BR', theme: 'system', crosswindHighlightKt: 15 }),
       setSettings: () => new Promise(() => undefined),
+      downloadUpdate: () => new Promise(() => undefined),
     };
     render(<App />);
     expect(screen.getByRole('textbox').tagName).toBe('INPUT');
@@ -197,6 +198,7 @@ describe('SDD-11 — AboutPanel (RF-UI-9 / RF-PKG-13)', () => {
       getStatus: () => new Promise(() => undefined), // nunca resolve nesse teste
       getSettings: () => new Promise(() => undefined),
       setSettings: () => new Promise(() => undefined),
+      downloadUpdate: () => new Promise(() => undefined),
     };
     render(<AboutPanel t={t} onClose={() => undefined} />);
     expect(screen.queryByText(/Versão:/)).not.toBeInTheDocument();

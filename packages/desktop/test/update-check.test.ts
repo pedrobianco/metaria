@@ -24,7 +24,7 @@ describe('SDD-15 — isNewerVersion / pickUpdate (RF-REL-15, RF-REL-18)', () => 
   });
 
   it('RF-REL-15: pickUpdate devolve a versão (sem "v") e a URL quando há release mais nova', () => {
-    expect(pickUpdate('0.1.0', release({ tag_name: 'v0.2.0' }))).toEqual({
+    expect(pickUpdate('0.1.0', release({ tag_name: 'v0.2.0' }))?.info).toEqual({
       version: '0.2.0',
       url: 'https://github.com/pedrobianco/metaria/releases/tag/v0.2.0',
     });
@@ -72,7 +72,7 @@ describe('SDD-15 — checkForUpdate (RF-REL-16, RNF-TST-1)', () => {
         return release({ tag_name: 'v0.2.0' });
       },
     });
-    expect(result).toEqual({ version: '0.2.0', url: expect.stringContaining('v0.2.0') });
+    expect(result?.info).toEqual({ version: '0.2.0', url: expect.stringContaining('v0.2.0') });
     expect(calls).toBe(1);
     expect(existsSync(TMP_PATH)).toBe(true);
   });
@@ -93,7 +93,7 @@ describe('SDD-15 — checkForUpdate (RF-REL-16, RNF-TST-1)', () => {
     now += 23 * 60 * 60 * 1000;
     const second = await checkForUpdate(deps);
     expect(calls).toBe(1);
-    expect(second).toEqual({ version: '0.2.0', url: expect.stringContaining('v0.2.0') });
+    expect(second?.info).toEqual({ version: '0.2.0', url: expect.stringContaining('v0.2.0') });
   });
 
   it('depois de 24h, consulta de novo', async () => {
@@ -131,7 +131,7 @@ describe('SDD-15 — checkForUpdate (RF-REL-16, RNF-TST-1)', () => {
         throw new Error('offline');
       },
     });
-    expect(offlineResult).toEqual({ version: '0.2.0', url: expect.stringContaining('v0.2.0') });
+    expect(offlineResult?.info).toEqual({ version: '0.2.0', url: expect.stringContaining('v0.2.0') });
   });
 
   it('RF-REL-16: sem rede e sem cache anterior, devolve undefined sem lançar', async () => {

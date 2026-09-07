@@ -55,6 +55,9 @@ function makeBridge(overrides: Partial<MetarBridge> = {}): MetarBridge {
     async setSettings(patch: Partial<Settings>) {
       return { language: 'pt-BR', theme: 'system', crosswindHighlightKt: 15, ...patch };
     },
+    async downloadUpdate() {
+      return undefined;
+    },
     ...overrides,
   };
 }
@@ -171,6 +174,45 @@ describe('SDD-15 — RF-REL-17 / RF-PKG-10: aviso discreto de versão nova, com 
     const link = screen.getByRole('link', { name: 'Ver no GitHub' });
     expect(link).toHaveAttribute('href', 'https://github.com/pedrobianco/metaria/releases/tag/v0.2.0');
     expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('RF-REL-19: o botão baixa a atualização — e o download só parte de clique do usuário', async () => {
+    const downloadUpdate = vi.fn().mockResolvedValue(undefined);
+    window.metar = makeBridge({
+      async getStatus() {
+        return { version: '0.1.0-test', buildDateUtc: 'x', online: true, providers: [], airportIndexGeneratedAt: 'x', updateAvailable: { version: '0.2.0', url: 'https://github.com/pedrobianco/metaria/releases/tag/v0.2.0' } };
+      },
+      downloadUpdate,
+    });
+    render(<App />);
+
+    const button = await screen.findByRole('button', { name: 'Baixar e instalar' });
+    expect(downloadUpdate, 'nada pode ser baixado antes do clique (DEC-8)').not.toHaveBeenCalled();
+
+    fireEvent.click(button);
+    expect(downloadUpdate).toHaveBeenCalledTimes(1);
+    expect(downloadUpdate).toHaveBeenCalledWith(); // sem argumento: o renderer não escolhe URL
+    expect(await screen.findByRole('button', { name: 'Baixando…' })).toBeDisabled();
+  });
+
+  it('RF-REL-22: download que falha mostra o erro e mantém o link para baixar à mão', async () => {
+    window.metar = makeBridge({
+      async getStatus() {
+        return { version: '0.1.0-test', buildDateUtc: 'x', online: true, providers: [], airportIndexGeneratedAt: 'x', updateAvailable: { version: '0.2.0', url: 'https://github.com/pedrobianco/metaria/releases/tag/v0.2.0' } };
+      },
+      async downloadUpdate() {
+        throw new IpcError('UPDATE_FAILED', 'hash não confere');
+      },
+    });
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Baixar e instalar' }));
+
+    await waitFor(() => expect(screen.getByText(/Não foi possível baixar a atualização/)).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'Ver no GitHub' })).toBeInTheDocument();
+    // A mensagem vem da tradução da interface, não do texto que o processo principal mandou
+    // (RNF-GEN-7) — senão o erro sairia sempre em português.
+    expect(screen.queryByText(/hash não confere/)).not.toBeInTheDocument();
   });
 
   it('sem versão nova, nenhum aviso aparece — nada é baixado nem instalado sozinho (DEC-8)', async () => {

@@ -17,6 +17,7 @@ const IPC_CHANNELS = {
   getStatus: 'app:status',
   getSettings: 'settings:get',
   setSettings: 'settings:set',
+  downloadUpdate: 'update:download',
 };
 
 class IpcError extends Error {
@@ -44,6 +45,7 @@ const bridge = {
   getStatus: () => invoke(IPC_CHANNELS.getStatus),
   getSettings: () => invoke(IPC_CHANNELS.getSettings),
   setSettings: (patch) => invoke(IPC_CHANNELS.setSettings, patch),
+  downloadUpdate: () => invoke(IPC_CHANNELS.downloadUpdate),
 };
 
 // RF-IPC-3 — só isto fica visível em window.metar; nada mais.

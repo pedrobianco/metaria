@@ -87,11 +87,11 @@ export interface AppStatus {
 
 | ID | Requisito |
 |---|---|
-| `RF-IPC-2` | Canais expostos: `airports:search`, `metar:get`, `metar:raw`, `app:status`, `settings:get`, `settings:set`. Lista fechada. |
+| `RF-IPC-2` | Canais expostos: `airports:search`, `metar:get`, `metar:raw`, `app:status`, `settings:get`, `settings:set`, `update:download`. Lista fechada. |
 | `RF-IPC-3` | O preload expõe **apenas** `window.metar` com esses métodos, via `contextBridge.exposeInMainWorld`. Nada mais. |
 | `RF-IPC-4` | Toda entrada vinda do renderer é validada no main antes do uso (ICAO contra `^[A-Z0-9]{4}$`, `limit` numérico com teto, `q` com tamanho máximo). |
 | `RF-IPC-5` | Erros atravessam o IPC como `{ error: { code, message } }` — nunca uma exceção serializada com *stack trace*. |
-| `RF-IPC-6` | Códigos de erro: `INVALID_ICAO`, `AIRPORT_NOT_FOUND`, `NO_REPORT_AVAILABLE`, `ALL_PROVIDERS_UNAVAILABLE`, `OFFLINE`. `AIRPORT_NOT_FOUND` e `NO_REPORT_AVAILABLE` seguem distintos. |
+| `RF-IPC-6` | Códigos de erro: `INVALID_ICAO`, `AIRPORT_NOT_FOUND`, `NO_REPORT_AVAILABLE`, `ALL_PROVIDERS_UNAVAILABLE`, `OFFLINE`, `UPDATE_FAILED`. `AIRPORT_NOT_FOUND` e `NO_REPORT_AVAILABLE` seguem distintos. |
 
 ## Estado local
 
@@ -119,7 +119,7 @@ export interface AppStatus {
 
 ## Critérios de aceitação
 
-- `CA-IPC-1` `window.metar` expõe exatamente os 6 métodos do contrato — teste enumera as chaves.
+- `CA-IPC-1` `window.metar` expõe exatamente os 7 métodos do contrato — teste enumera as chaves.
 - `CA-IPC-2` `window.require`, `window.process` e `window.module` são `undefined` no renderer.
 - `CA-IPC-3` `metar:get` com `"SB"` devolve `INVALID_ICAO` sem tocar na rede.
 - `CA-IPC-4` Com a rede desligada e cache povoado, `metar:get` devolve `offline: true` e o ViewModel do cache.

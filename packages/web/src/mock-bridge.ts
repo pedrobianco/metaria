@@ -146,6 +146,10 @@ export function createMockBridge(): MetarBridge {
     async getSettings() {
       return delay(settings);
     },
+    async downloadUpdate() {
+      // Dev não baixa nada: o download real é do processo principal (RF-REL-19).
+      throw Object.assign(new Error('indisponível em modo de desenvolvimento'), { code: 'UPDATE_FAILED' });
+    },
     async setSettings(patch) {
       settings = { ...settings, ...patch };
       return delay(settings);

@@ -8,11 +8,12 @@ import { createAwcProvider, createGateway, createL2Cache, createRedemetProvider,
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, screen, session, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { UpdateInfo } from '../shared/ipc.ts';
+import type { UpdateAvailable } from './update-check.ts';
 import { IPC_CHANNELS, IpcError, type IpcErrorPayload } from '../shared/ipc.ts';
 import { createServices } from './services.ts';
 import { createSettingsStore } from './settings.ts';
 import { checkForUpdate, fetchLatestReleaseFromGithub } from './update-check.ts';
+import { downloadUpdate } from './update-download.ts';
 import { createWindowStateStore, fitsAnyDisplay, type Display } from './window-state.ts';
 
 const isDev = process.env.NODE_ENV === 'development';
@@ -43,7 +44,7 @@ async function readBuildDateUtc(): Promise<string> {
   }
 }
 
-let updateInfo: UpdateInfo | undefined;
+let updateAvailable: UpdateAvailable | undefined;
 
 /** RF-REL-15/16 — em segundo plano, nunca atrasa a abertura da janela (RNF-IPC-9). */
 function checkForUpdateInBackground(): void {
@@ -51,9 +52,36 @@ function checkForUpdateInBackground(): void {
     currentVersion: app.getVersion(),
     cachePath: path.join(userDataDir, 'update-check.json'),
     fetchLatestRelease: fetchLatestReleaseFromGithub(),
-  }).then((info) => {
-    updateInfo = info;
+  }).then((found) => {
+    updateAvailable = found;
   });
+}
+
+/**
+ * RF-REL-19..22 — só roda por clique do usuário. O renderer não manda URL: usamos a release que
+ * o próprio main verificou, então não há como pedir download de um endereço arbitrário.
+ */
+async function downloadAndOpenUpdate(): Promise<void> {
+  const assets = updateAvailable?.assets;
+  if (assets === undefined) {
+    throw new IpcError('UPDATE_FAILED', 'A release não traz o instalador e os checksums — use o link para baixar à mão.');
+  }
+
+  let installerPath: string;
+  try {
+    installerPath = await downloadUpdate({ assets, destDir: app.getPath('downloads') });
+  } catch (err) {
+    throw new IpcError('UPDATE_FAILED', err instanceof Error ? err.message : 'Falha ao baixar a atualização.');
+  }
+
+  const openError = await shell.openPath(installerPath);
+  if (openError !== '') {
+    throw new IpcError('UPDATE_FAILED', `Instalador baixado em ${installerPath}, mas não foi possível abrir: ${openError}`);
+  }
+
+  // RF-REL-21 — o NSIS precisa do app fechado para substituir os arquivos. O respiro deixa a
+  // resposta do IPC chegar ao renderer antes de a janela sumir.
+  setTimeout(() => app.quit(), 1000);
 }
 
 async function buildServices() {
@@ -69,7 +97,7 @@ async function buildServices() {
     airportIndexGeneratedAt: 'desconhecida', // RF-UI-9 — preenchido quando @metar/airports expuser a data do índice
     appVersion: app.getVersion(),
     buildDateUtc: await readBuildDateUtc(),
-    getUpdateInfo: () => updateInfo,
+    getUpdateInfo: () => updateAvailable?.info,
     getSettings: settingsStore.get,
   });
 }
@@ -103,6 +131,7 @@ async function registerHandlers(): Promise<void> {
   ipcMain.handle(IPC_CHANNELS.getRawReport, wrap((icao: string) => services.getRawReport(icao)));
   ipcMain.handle(IPC_CHANNELS.getStatus, wrap(() => services.getStatus()));
   ipcMain.handle(IPC_CHANNELS.getSettings, wrap(() => settingsStore.get()));
+  ipcMain.handle(IPC_CHANNELS.downloadUpdate, wrap(() => downloadAndOpenUpdate())); // RF-REL-19
   ipcMain.handle(IPC_CHANNELS.setSettings, wrap(async (patch: Parameters<typeof settingsStore.patch>[0]) => {
     const settings = await settingsStore.patch(patch);
     applyNativeTheme(settings.theme);

@@ -47,6 +47,9 @@ export const ptBR = {
   aboutSmartScreen:
     'O instalador não é assinado digitalmente — o SmartScreen do Windows pode avisar "O Windows protegeu o computador". Clique em "Mais informações → Executar assim mesmo".',
   updateAvailable: (version: string) => `Nova versão disponível: ${version}.`,
+  updateDownload: 'Baixar e instalar',
+  updateDownloading: 'Baixando…',
+  updateFailed: 'Não foi possível baixar a atualização. Use o link para baixar à mão.',
   updateAvailableLink: 'Ver no GitHub',
   vrbWorstCase: 'Vento variável — pior caso',
   crosswindSideOf: (kt: number, side: string) => `${kt} kt pela ${side}`,

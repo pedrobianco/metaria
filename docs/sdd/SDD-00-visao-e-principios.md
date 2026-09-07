@@ -46,7 +46,7 @@ Todo commit referencia ao menos um ID. Todo teste nomeia o ID que cobre.
 - `DEC-4` Sem TAF na v1 (previsto para depois — o parser deve permitir reuso dos leitores).
 - `DEC-5` **Desktop, não web.** Decisão do usuário em 04/09/2026. Não existe servidor HTTP, porta aberta nem CORS: o processo principal do Electron faz a rede. A antiga SDD-10 (API HTTP) foi substituída por SDD-10 (Processo principal e IPC).
 - `DEC-7` Sem assinatura digital na v1 — o aviso do SmartScreen é documentado, não escondido. Ver SDD-14.
-- `DEC-8` Sem auto-update na v1; apenas aviso de versão nova.
+- `DEC-8` Sem auto-update silencioso. O app **nunca** baixa nem instala nada por conta própria: avisa que há versão nova e, **se o usuário clicar**, baixa o instalador, confere o hash publicado e o abre — quem instala é o NSIS, com o usuário vendo. Revisado em 06/09/2026 (era "apenas aviso"); ver SDD-15 §4.
 
 ## Princípios de projeto
 

@@ -22,6 +22,8 @@ function errorMessage(t: Strings, code: IpcErrorCode): string {
       return t.allProvidersUnavailable;
     case 'OFFLINE':
       return t.offlineNoCache;
+    case 'UPDATE_FAILED':
+      return t.updateFailed;
   }
 }
 
@@ -36,6 +38,9 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [online, setOnline] = useState(true);
   const [updateAvailable, setUpdateAvailable] = useState<UpdateInfo | undefined>(undefined);
+  // RF-REL-19/22 — o download é longo (~108 MB) e sem barra de progresso na v1: o estado ocupado
+  // é o que impede o usuário de clicar duas vezes achando que não fez nada.
+  const [updateState, setUpdateState] = useState<'idle' | 'downloading' | 'failed'>('idle');
   const [settings, setSettingsState] = useState<Settings>({ language: DEFAULT_LOCALE, theme: 'system', crosswindHighlightKt: 15 });
   const [showSettings, setShowSettings] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
@@ -160,9 +165,26 @@ export default function App() {
       {updateAvailable !== undefined && (
         <p className="update-banner muted">
           {t.updateAvailable(updateAvailable.version)}{' '}
+          <button
+            onClick={() => {
+              setUpdateState('downloading');
+              // RF-REL-19 — sem argumento: o processo principal usa a release que ele mesmo
+              // verificou, então o renderer não consegue pedir download de endereço arbitrário.
+              window.metar
+                .downloadUpdate()
+                // Sucesso: o app se fecha sozinho para o instalador poder substituir os arquivos
+                // (RF-REL-21), então não há estado de "pronto" para mostrar aqui.
+                .catch(() => setUpdateState('failed'));
+            }}
+            disabled={updateState === 'downloading'}
+          >
+            {updateState === 'downloading' ? t.updateDownloading : t.updateDownload}
+          </button>{' '}
+          {/* RF-REL-22 — o link continua ali: falhando o download, ainda dá para baixar à mão. */}
           <a href={updateAvailable.url} target="_blank" rel="noreferrer">
             {t.updateAvailableLink}
           </a>
+          {updateState === 'failed' && <span className="error"> {t.updateFailed}</span>}
         </p>
       )}
 

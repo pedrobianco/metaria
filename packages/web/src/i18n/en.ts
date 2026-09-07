@@ -49,6 +49,9 @@ export const en: Strings = {
   aboutSmartScreen:
     'The installer is not digitally signed — Windows SmartScreen may warn "Windows protected your PC". Click "More info → Run anyway".',
   updateAvailable: (version: string) => `New version available: ${version}.`,
+  updateDownload: 'Download and install',
+  updateDownloading: 'Downloading…',
+  updateFailed: 'Could not download the update. Use the link to download it manually.',
   updateAvailableLink: 'View on GitHub',
   vrbWorstCase: 'Variable wind — worst case',
   crosswindSideOf: (kt: number, side: string) => `${kt} kt from the ${side}`,

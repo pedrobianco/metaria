@@ -49,6 +49,9 @@ export const es: Strings = {
   aboutSmartScreen:
     'El instalador no está firmado digitalmente — Windows SmartScreen puede advertir "Windows protegió su PC". Haz clic en "Más información → Ejecutar de todas formas".',
   updateAvailable: (version: string) => `Nueva versión disponible: ${version}.`,
+  updateDownload: 'Descargar e instalar',
+  updateDownloading: 'Descargando…',
+  updateFailed: 'No se pudo descargar la actualización. Usa el enlace para descargarla a mano.',
   updateAvailableLink: 'Ver en GitHub',
   vrbWorstCase: 'Viento variable — peor caso',
   crosswindSideOf: (kt: number, side: string) => `${kt} kt por la ${side}`,

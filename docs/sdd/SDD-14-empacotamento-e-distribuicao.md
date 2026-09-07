@@ -48,8 +48,9 @@ nsis:
 
 ## Atualização
 
-- `DEC-8` **Sem auto-update na v1.** Acrescenta servidor de distribuição, assinatura e superfície de risco antes de o produto existir.
-- `RF-PKG-10` O app compara a própria versão com a última publicada e apenas **avisa** que há versão nova, com link para a página de download. Não baixa nem instala nada sozinho.
+- `DEC-8` **Sem auto-update silencioso.** Nada acontece em segundo plano: sem servidor de distribuição próprio, sem atualização automática, sem substituir binário sozinho. O que existe é atualização **assistida** — o usuário clica, vê o download e o instalador abrir.
+  > Revisado em 06/09/2026. Antes era "apenas aviso, não baixa nada". A troca foi decidida depois que o `release.yml` passou a publicar `SHA256SUMS.txt`: dá para conferir a integridade do que se baixa, e o passo manual ("abrir navegador, achar a release, baixar, achar o arquivo, executar") só adicionava atrito sem adicionar segurança. **Não substitui assinatura de código** (`DEC-7`): a autenticidade continua vindo do HTTPS ao GitHub, não do binário.
+- `RF-PKG-10` O app compara a própria versão com a última publicada e avisa que há versão nova. O download e a abertura do instalador só acontecem **por ação explícita do usuário** — ver `RF-REL-19..22` (SDD-15 §4).
 
 ## Versionamento e release
 

@@ -136,6 +136,17 @@ Fecha `RF-PKG-10` (`DEC-8`: o app avisa, não atualiza sozinho).
 - `RF-REL-17` Havendo versão nova, a interface mostra um aviso discreto com link para `html_url` da release, aberto no navegador do sistema (`RNF-IPC-5`). **Nada é baixado nem instalado.**
 - `RF-REL-18` Pre-releases são ignoradas (o endpoint `/releases/latest` já as exclui).
 
+### Atualização assistida (`DEC-8`)
+
+Nada acontece sozinho: o botão só aparece quando há versão nova, e cada passo é do usuário.
+
+- `RF-REL-19` O aviso traz um botão que **baixa o instalador** (`Metaria-Setup-<versão>.exe`) da release, no diretório de downloads do usuário. O renderer não escolhe URL nenhuma: ele chama `update:download` sem argumento e o processo principal usa a release que ele mesmo já verificou (`RF-REL-15`) — o renderer nunca consegue pedir o download de um endereço arbitrário.
+- `RF-REL-20` Antes de abrir, o instalador é conferido: baixa o `SHA256SUMS.txt` da **mesma release** e compara o SHA-256 do arquivo. Divergiu, o arquivo é descartado e o usuário vê o erro.
+  > Isso é **integridade, não autenticidade**: protege contra download corrompido ou truncado, não contra uma release comprometida. A autenticidade continua sendo o HTTPS ao GitHub enquanto não houver assinatura (`DEC-7`).
+- `RF-REL-21` Verificado, o app abre o instalador e se fecha, para o NSIS poder substituir os arquivos. Quem confirma a instalação é o usuário, na interface do próprio instalador.
+- `RF-REL-22` Falha em qualquer etapa (rede, hash, disco) é mostrada na interface e **não derruba o app** — o usuário continua com o informe na tela e pode usar o link para baixar à mão.
+- `RNF-REL-3` O download roda no processo principal (`DEC-6`), com o mesmo `fetch` injetável do resto (`RNF-TST-1`): nenhum teste baixa nada de verdade.
+
 ---
 
 ## 5. Critérios de aceitação

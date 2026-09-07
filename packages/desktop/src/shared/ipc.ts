@@ -18,7 +18,9 @@ export type IpcErrorCode =
   | 'AIRPORT_NOT_FOUND'
   | 'NO_REPORT_AVAILABLE'
   | 'ALL_PROVIDERS_UNAVAILABLE'
-  | 'OFFLINE';
+  | 'OFFLINE'
+  /** RF-REL-22 — qualquer etapa da atualização assistida: rede, hash que não confere, disco. */
+  | 'UPDATE_FAILED';
 
 /** RF-IPC-5 — forma que atravessa o IPC; nunca uma exceção serializada com stack trace. */
 export interface IpcErrorPayload {
@@ -98,6 +100,12 @@ export interface MetarBridge {
   getStatus(): Promise<AppStatus>;
   getSettings(): Promise<Settings>;
   setSettings(patch: Partial<Settings>): Promise<Settings>;
+  /**
+   * RF-REL-19 — baixa o instalador da versão nova, confere o hash e abre. **Sem argumento de
+   * propósito:** o main usa a release que ele mesmo verificou, então o renderer não consegue pedir
+   * o download de um endereço arbitrário.
+   */
+  downloadUpdate(): Promise<void>;
 }
 
 /** RF-IPC-2 — nomes de canal, únicos, usados por preload e main. */
@@ -108,6 +116,7 @@ export const IPC_CHANNELS = {
   getStatus: 'app:status',
   getSettings: 'settings:get',
   setSettings: 'settings:set',
+  downloadUpdate: 'update:download',
 } as const satisfies Record<keyof MetarBridge, string>;
 
 export const DEFAULT_SETTINGS: Settings = {

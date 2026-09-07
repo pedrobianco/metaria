@@ -77,14 +77,30 @@ describe('SDD-10 — ciclo de vida', () => {
 });
 
 describe('SDD-10 — contrato IPC exposto ao renderer', () => {
-  it('RF-IPC-2 / RF-IPC-3: o preload expõe só `window.metar`, com os 6 métodos do contrato, via contextBridge', () => {
+  it('RF-IPC-2 / RF-IPC-3 / CA-IPC-1: o preload expõe só `window.metar`, com os 7 métodos do contrato, via contextBridge', () => {
     const text = preload();
     const exposeCalls = text.match(/exposeInMainWorld\(/g) ?? [];
     expect(exposeCalls).toHaveLength(1);
     expect(text).toMatch(/exposeInMainWorld\(\s*'metar'/);
-    for (const method of ['searchAirports', 'getReport', 'getRawReport', 'getStatus', 'getSettings', 'setSettings']) {
+    for (const method of ['searchAirports', 'getReport', 'getRawReport', 'getStatus', 'getSettings', 'setSettings', 'downloadUpdate']) {
       expect(text).toContain(`${method}:`);
     }
+  });
+
+  /**
+   * RF-REL-19 — o renderer não manda URL nenhuma: se um dia `downloadUpdate` passar a aceitar
+   * argumento, uma página comprometida no renderer poderia mandar o main baixar e abrir qualquer
+   * binário. O canal é sem parâmetro de propósito.
+   */
+  it('RF-REL-19: o canal de atualização não aceita argumento do renderer', () => {
+    expect(preload()).toContain('downloadUpdate: () => invoke(IPC_CHANNELS.downloadUpdate)');
+    expect(main()).toContain('wrap(() => downloadAndOpenUpdate())');
+  });
+
+  it('RF-REL-21: o app se fecha depois de abrir o instalador, para o NSIS poder substituir os arquivos', () => {
+    const text = main();
+    expect(text).toContain('shell.openPath');
+    expect(text).toMatch(/app\.quit\(\)/);
   });
 
   it('RF-IPC-5: o preload nunca deixa uma exceção crua atravessar — reconstitui IpcError a partir do payload', () => {
