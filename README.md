@@ -10,30 +10,6 @@ METAR SBKP 040200Z 10006KT CAVOK 20/14 Q1016
 
 em vento com componentes por pista, visibilidade, teto, temperatura, ponto de orvalho, QNH e destaques de condições — sem você precisar decorar o código.
 
-
----
-
-## Estado
-
-**Parser, aeroportos, gateway, processo principal e interface implementados. Empacotamento em andamento.**
-
-| Fase | Escopo | Estado |
-|---|---|---|
-| F0 | Monorepo, TypeScript, Vitest | ✅ |
-| F1 | Tipos, normalização, tokenizer | ✅ |
-| F2 | Motor de leitores de grupo | ✅ |
-| F3 | Os 22 leitores de grupo | ✅ |
-| F4 | Validação · corpus real · fuzzing | ✅ |
-| F5 | Diretório e resolver de aeroportos | ✅ |
-| F6 | Enrichment e componentes de vento | ✅ |
-| F7 | Regras de destaque | ✅ |
-| F8 | Weather gateway (provedores, cache) | ✅ |
-| F9 | Processo principal e IPC | ✅ |
-| F10 | ViewModel e interface | ✅ |
-| F11 | Empacotamento `.exe` e workflow de release | 🚧 build real gerado; falta validar o `.exe` instalado |
-
-**419 testes · rastreabilidade 0 requisitos faltando (`npm run check-traceability`) · 0 exceções em modo LENIENT.**
-
 ---
 
 ## Começando
@@ -117,14 +93,14 @@ Não é cerimônia: a regra já pegou dois defeitos reais antes de virarem códi
 
 ### Pacotes
 
-| Pacote | Responsabilidade | Estado |
-|---|---|---|
-| `@metar/core` | Parser, enrichment, regras. **Puro**: sem I/O, `"dependencies": {}` | ✅ parser |
-| `@metar/airports` | Índice e resolver de aeroportos, pistas com referencial declarado | ⬜ |
-| `@metar/gateway` | Provedores de METAR, cache, resiliência | ⬜ |
-| `@metar/viewmodel` | `NormalizedObservation` → `WeatherViewModel` | ⬜ |
-| `@metar/desktop` | Electron: processo principal, preload, contrato IPC | ⬜ |
-| `@metar/web` | React (renderer) | ⬜ |
+| Pacote | Responsabilidade |
+|---|---|
+| `@metar/core` | Parser, enrichment, regras. **Puro**: sem I/O, `"dependencies": {}` |
+| `@metar/airports` | Índice e resolver de aeroportos, pistas com referencial declarado |
+| `@metar/gateway` | Provedores de METAR, cache, resiliência |
+| `@metar/viewmodel` | `NormalizedObservation` → `WeatherViewModel` |
+| `@metar/desktop` | Electron: processo principal, preload, contrato IPC |
+| `@metar/web` | React (renderer) |
 
 ### Dentro do parser
 
